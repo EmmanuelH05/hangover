@@ -174,7 +174,7 @@ private struct NookDesignReferenceTile: View {
                     .frame(width: side, height: side)
                     .background(shape.fill(Color.white.opacity(0.06)))
                     .clipShape(shape)
-                    .overlay(shape.strokeBorder(isOpen ? accent.highlight(.orange) : Color.white.opacity(0.12), lineWidth: isOpen ? 1.5 : 0.5))
+                    .overlay(shape.strokeBorder(isOpen ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.12), lineWidth: isOpen ? 1.5 : 0.5))
                     .contentShape(shape)
             }
             .buttonStyle(.plain)
@@ -192,7 +192,7 @@ private struct NookDesignReferenceTile: View {
             if item.isFavorite {
                 Image(systemName: "star.fill")
                     .font(.system(size: 8))
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(accent.highlight(V6Palette.paper))
                     .padding(2.5)
                     .background(Circle().fill(Color.black.opacity(0.6)))
                     .padding(2)

@@ -3,6 +3,7 @@ import SwiftUI
 /// Style C: one bar for today with a block per event.
 struct NookCalendarTimelineView: View {
     var nook: NookModel
+    @Environment(\.hangoverAccent) private var accent
     /// Opens the card's add-event form on a day.
     var onAdd: (Date) -> Void = { _ in }
 
@@ -46,7 +47,7 @@ struct NookCalendarTimelineView: View {
                 Spacer(minLength: 8)
                 Text(Self.statusText(timed: timed, now: now))
                     .font(.system(size: 11))
-                    .foregroundStyle(.green.opacity(0.85))
+                    .foregroundStyle(IslandDesignPalette.Neutral.live.opacity(0.85))
                     .lineLimit(1)
                 NookCalendarAddButton(isInline: true) { onAdd(now) }
             }
@@ -110,7 +111,7 @@ struct NookCalendarTimelineView: View {
                 }
                 if nowHour >= Double(window.start), nowHour <= Double(window.end) {
                     Capsule()
-                        .fill(.white.opacity(0.9))
+                        .fill(accent.highlight(V6Palette.paper))
                         .frame(width: 2, height: Self.trackHeight + Self.nowOverhang * 2)
                         .offset(
                             x: Self.x(forHour: nowHour, window: window, width: width) - 1,

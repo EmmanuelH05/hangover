@@ -86,12 +86,12 @@ struct OnboardingClosedMusicGroup: View {
         switch style {
         case .artAndVisual:
             HStack(spacing: 5) {
-                OnboardingPillSideArt(side: .art, height: 40, tint: nil)
-                OnboardingBarsArt(color: OnboardingStyle.album)
+                OnboardingPillSideArt(side: .art, height: 40)
+                OnboardingBarsArt(color: OnboardingStyle.paper.opacity(0.8))
                     .frame(width: 12, height: 12)
             }
         case .artOnly:
-            OnboardingPillSideArt(side: .art, height: 40, tint: nil)
+            OnboardingPillSideArt(side: .art, height: 40)
         case .off:
             Capsule()
                 .fill(Color.white.opacity(0.22))

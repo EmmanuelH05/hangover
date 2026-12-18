@@ -293,6 +293,136 @@ struct V6ClosedPillTests {
         #expect(PillSlotSwap.resolve(reduceMotion: false, allowsBlur: monitor.policy.allowsBlur) == .fade)
     }
 
+    // MARK: Attention dot
+
+    private static let dotWidth: CGFloat = 11
+    private static let dotColor = IslandDesignPalette.Status.waitingForApproval
+
+    private static let music = NookClosedActivity(
+        leading: .artwork(nil),
+        trailing: .media(NookClosedMediaActivity(
+            artwork: nil, gifURL: nil, gifScale: 1, gifOffset: .zero, isPlaying: true
+        )),
+        yieldsToAgents: false
+    )
+
+    @Test
+    @MainActor
+    func theDotAddsElevenPointsToAnExternalPill() {
+        for slot in [IslandRightSlotContent?.none, .count(2)] {
+            let plain = makePill(label: "main-branch-name", rightSlot: slot, minWidth: 40)
+            let dotted = makePill(label: "main-branch-name", rightSlot: slot, minWidth: 40, attentionDot: Self.dotColor)
+            let gap: CGFloat = slot == nil ? 6 : 0
+            #expect(dotted.resolvedWidth == plain.resolvedWidth + Self.dotWidth + gap)
+        }
+        let music = makePill(minWidth: 40, activity: Self.music)
+        let dottedMusic = makePill(minWidth: 40, activity: Self.music, attentionDot: Self.dotColor)
+        #expect(dottedMusic.resolvedWidth == music.resolvedWidth + Self.dotWidth)
+    }
+
+    @Test
+    @MainActor
+    func theDotGrowsBothWingsAlikeOnAMacbook() {
+        for activity in [NookClosedActivity?.none, Self.music] {
+            let plain = makePill(layout: .macbook, activity: activity)
+            let dotted = makePill(layout: .macbook, activity: activity, attentionDot: Self.dotColor)
+            #expect(dotted.macbookWingGrowth == plain.macbookWingGrowth + Self.dotWidth)
+            #expect(dotted.resolvedWidth == plain.resolvedWidth + 2 * Self.dotWidth, "both wings grow, the notch stays centered")
+        }
+    }
+
+    @Test
+    @MainActor
+    func aNilDotMeasuresAsBefore() {
+        #expect(makePill(layout: .macbook).resolvedWidth == 312)
+        #expect(makePill().resolvedWidth == 70)
+        // The width with an explicit nil dot equals the width with no dot
+        // argument at all, for the two layouts measured above.
+        for layout in [V6ClosedLayout.external, .macbook] {
+            let notch: CGFloat = layout == .macbook ? 224 : 0
+            let explicitNil = V6ClosedPill(
+                mode: .idle, label: nil, rightSlot: nil, layout: layout, height: 32,
+                physicalNotchWidth: notch, minWidth: 70, activity: nil, leftSlot: nil, rightExtra: nil,
+                drawsBackground: true, isLive: true, attentionDot: nil
+            )
+            let omitted = V6ClosedPill(
+                mode: .idle, label: nil, rightSlot: nil, layout: layout, height: 32,
+                physicalNotchWidth: notch, minWidth: 70, activity: nil, leftSlot: nil, rightExtra: nil,
+                drawsBackground: true, isLive: true
+            )
+            #expect(explicitNil.resolvedWidth == omitted.resolvedWidth)
+        }
+        #expect(makePill(attentionDot: Self.dotColor) != makePill())
+    }
+
+    @Test
+    @MainActor
+    func theDotShowsWhenTheRightWingHasNothingElse() throws {
+        let plain = try Self.png(of: makePill(layout: .macbook, drawsBackground: false), name: nil)
+        let dotted = try Self.png(of: makePill(layout: .macbook, drawsBackground: false, attentionDot: Self.dotColor), name: nil)
+        let without = try Self.dotPixels(in: plain)
+        let with = try Self.dotPixels(in: dotted)
+        #expect(without == 0, "the dot's color shows up with no dot: \(without) pixels")
+        #expect(with > 20, "the dot did not draw: \(with) pixels")
+    }
+
+    @Test
+    @MainActor
+    func theMirrorPillsRenderWithTheDot() throws {
+        let macbook = makePill(layout: .macbook, activity: Self.music, attentionDot: Self.dotColor)
+        let external = makePill(minWidth: 40, activity: Self.music, attentionDot: Self.dotColor)
+        let first = try Self.png(of: macbook, name: "mirror-ask-dot-macbook")
+        let second = try Self.png(of: external, name: "mirror-ask-dot-external")
+        #expect(try Self.dotPixels(in: first) > 20, "no dot in the MacBook mirror pill")
+        #expect(try Self.dotPixels(in: second) > 20, "no dot in the external mirror pill")
+    }
+
+    /// Counts the pixels within a small tolerance of the dot's color. The
+    /// pictures are drawn on a grey far from it, and a 6 point circle at 2x
+    /// covers about 90 pixels.
+    private static func dotPixels(in png: Data) throws -> Int {
+        let bitmap = try #require(NSBitmapImageRep(data: png))
+        let target = try #require(NSColor(dotColor).usingColorSpace(.sRGB))
+        var count = 0
+        for y in 0..<bitmap.pixelsHigh {
+            for x in 0..<bitmap.pixelsWide {
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                let delta = abs(color.redComponent - target.redComponent)
+                    + abs(color.greenComponent - target.greenComponent)
+                    + abs(color.blueComponent - target.blueComponent)
+                // The renderer's color handling moves the pink by about 0.14 in
+                // total; the grey, the yellow and the red in the picture are all
+                // beyond 0.5 away.
+                if delta < 0.25 { count += 1 }
+            }
+        }
+        return count
+    }
+
+    /// Draws the pill on a mid grey at 2x, since the MacBook fill is black,
+    /// and writes the PNG under `output/render/monitors/` when
+    /// `OPEN_ISLAND_RENDER_SNAPSHOTS` is `1` and a name is given.
+    @MainActor
+    private static func png(of pill: V6ClosedPill, name: String?) throws -> Data {
+        let framed = pill
+            .frame(width: pill.resolvedWidth + 40, height: 32 + 24)
+            .background(Color(white: 0.35))
+            .environment(\.colorScheme, .dark)
+            .environment(\.nookDrawsStill, true)
+        let renderer = ImageRenderer(content: framed)
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+        if let name, ProcessInfo.processInfo.environment["OPEN_ISLAND_RENDER_SNAPSHOTS"] == "1" {
+            let directory = URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("output/render/monitors", isDirectory: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try png.write(to: directory.appendingPathComponent("\(name).png"))
+        }
+        return png
+    }
+
     // MARK: Helpers
 
     @MainActor
@@ -306,7 +436,8 @@ struct V6ClosedPillTests {
         leftSlot: NookSideSlotContent? = nil,
         rightExtra: NookSideSlotContent? = nil,
         drawsBackground: Bool = true,
-        isLive: Bool = true
+        isLive: Bool = true,
+        attentionDot: Color? = nil
     ) -> V6ClosedPill {
         V6ClosedPill(
             mode: mode,
@@ -320,7 +451,8 @@ struct V6ClosedPillTests {
             leftSlot: leftSlot,
             rightExtra: rightExtra,
             drawsBackground: drawsBackground,
-            isLive: isLive
+            isLive: isLive,
+            attentionDot: attentionDot
         )
     }
 

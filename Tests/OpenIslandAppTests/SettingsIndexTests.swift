@@ -189,4 +189,19 @@ struct SettingsIndexTests {
             #expect(!SettingsSearchSelection.flat(off).contains { $0.id == entry.id }, "\(entry.id) shows with agents off")
         }
     }
+
+    // MARK: The monitor rows
+
+    /// Each phrase finds a row on the Display tab.
+    @Test @MainActor
+    func theMonitorRowsAreFoundOnTheDisplayTab() {
+        let lang = LanguageManager.shared
+        for query in ["monitor", "every screen", "screen you're using"] {
+            let found = SettingsSearch.results(for: query, entries: SettingsIndex.entries, agentsEnabled: true, lang: lang)
+            #expect(
+                SettingsSearchSelection.flat(found).contains { $0.entry.tab == .display },
+                "\"\(query)\" finds nothing on the Display tab"
+            )
+        }
+    }
 }

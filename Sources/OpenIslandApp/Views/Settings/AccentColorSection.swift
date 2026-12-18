@@ -80,7 +80,7 @@ extension AppearanceSettingsPane {
     }
 }
 
-/// One choice as a round swatch. Default shows the two colors today's look
+/// One choice as a round swatch. Classic shows paper, the color it
 /// highlights with, and System shows the color macOS is set to under a gear.
 struct AccentSwatch: View {
     let choice: HangoverAccentChoice
@@ -103,10 +103,7 @@ struct AccentSwatch: View {
     private var fill: some View {
         switch choice {
         case .standard:
-            HStack(spacing: 0) {
-                V6Palette.paper
-                Color.orange
-            }
+            V6Palette.paper
         case .system:
             (systemColor ?? Self.unreadSystem).color
         default:
@@ -142,7 +139,7 @@ struct AccentSample: View {
             labeled(today) {
                 Text("\(Self.sampleDay)")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(accent.highlight(.orange))
+                    .foregroundStyle(accent.highlight(V6Palette.paper))
             }
             labeled(todo) {
                 Image(systemName: "checkmark.circle.fill")
@@ -151,11 +148,11 @@ struct AccentSample: View {
             }
             Text(button)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(accent.textOnHighlight(.black).opacity(0.85))
+                .foregroundStyle(accent.textOnHighlight(V6Palette.ink).opacity(0.85))
                 .lineLimit(1)
                 .padding(.horizontal, 14)
                 .frame(height: 24)
-                .background(Capsule().fill(accent.highlight(.orange)))
+                .background(Capsule().fill(accent.highlight(V6Palette.paper)))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

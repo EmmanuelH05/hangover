@@ -90,7 +90,7 @@ struct NookDesignPanelView: View {
         .overlay {
             if state.isFocused {
                 Rectangle()
-                    .strokeBorder(HangoverAccentSource.tint().highlight(.orange).opacity(0.9), lineWidth: 2)
+                    .strokeBorder(HangoverAccentSource.tint().highlight(V6Palette.paper).opacity(0.9), lineWidth: 2)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -239,7 +239,7 @@ struct NookDesignPanelView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(isOn ? HangoverAccentSource.tint().highlight(.orange) : Color.white.opacity(0.75))
+                .foregroundStyle(isOn ? HangoverAccentSource.tint().highlight(V6Palette.paper) : Color.white.opacity(0.75))
                 .frame(width: 20, height: 22)
                 .contentShape(Rectangle())
         }

@@ -92,14 +92,15 @@ struct IslandQuestionOptionBadge: View {
     }
 }
 
-/// A day's number in a calendar. On Default, today wears the Nook's orange
-/// as it always did. With an accent set a picked thing is a fill (D62), and
-/// today is its number on a circle of the accent.
+/// A day's number in a calendar. Today always sits on a filled circle: the
+/// accent's fill when one is set (D62), paper on Classic, where paper and
+/// white are close enough that a bare paper number cannot be found among
+/// white ones (C22). Any other day is a plain white number.
 struct NookDayNumber: View {
     let text: String
     let isToday: Bool
     let font: Font
-    /// The circle behind today's number when an accent is set.
+    /// The circle behind today's number.
     let diameter: CGFloat
     var plain = Color.white.opacity(0.85)
 
@@ -108,10 +109,12 @@ struct NookDayNumber: View {
     var body: some View {
         Text(text)
             .font(font)
-            .foregroundStyle(isToday ? accent.pickedText(.orange) : plain)
+            .foregroundStyle(isToday ? accent.pickedText(V6Palette.ink) : plain)
             .background {
-                if isToday, let fill = accent.pickedFill {
-                    Circle().fill(fill).frame(width: diameter, height: diameter)
+                if isToday {
+                    Circle()
+                        .fill(accent.pickedFill ?? V6Palette.paper)
+                        .frame(width: diameter, height: diameter)
                 }
             }
     }

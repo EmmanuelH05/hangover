@@ -206,8 +206,7 @@ struct OnboardingDonePage: View {
             OnboardingPillArt(
                 width: 230,
                 height: 34,
-                glow: OnboardingStyle.finished,
-                glowStrength: 0.85,
+                glow: nil,
                 left: OnboardingClosedPage.leftPillSide(state.closedLeft),
                 right: OnboardingClosedPage.pillSide(state.closedSide)
             )

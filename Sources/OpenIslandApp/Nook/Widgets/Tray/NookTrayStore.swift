@@ -113,6 +113,9 @@ final class NookTrayStore {
     /// The copies kept beside the files, when the user switched that on.
     let clipboard: NookClipboardMonitor
 
+    /// The small pictures the tiles show for pictures, videos and PDFs.
+    let thumbnails: NookTrayThumbnails
+
     var tab: NookTrayTab {
         didSet {
             guard tab != oldValue else { return }
@@ -215,12 +218,19 @@ final class NookTrayStore {
 
     /// The app uses the defaults. Tests pass a folder of their own, a
     /// clipboard that reads a fake pasteboard, and a private defaults suite.
-    init(folder: URL? = nil, clipboard: NookClipboardMonitor? = nil, defaults: UserDefaults = .standard) {
+    /// A test that draws file pictures passes its own maker of them.
+    init(
+        folder: URL? = nil,
+        clipboard: NookClipboardMonitor? = nil,
+        defaults: UserDefaults = .standard,
+        thumbnails: NookTrayThumbnails? = nil
+    ) {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         self.folder = folder ?? base.appendingPathComponent("OpenIsland/Tray", isDirectory: true)
         self.clipboard = clipboard ?? NookClipboardMonitor(defaults: defaults)
         self.defaults = defaults
+        self.thumbnails = thumbnails ?? NookTrayThumbnails()
         tab = defaults.string(forKey: Self.tabKey).flatMap(NookTrayTab.init(rawValue:)) ?? .files
         overflow = defaults.string(forKey: Self.overflowKey).flatMap(NookTrayOverflow.init(rawValue:)) ?? .scroll
     }

@@ -349,8 +349,8 @@ struct TemplateThumbnail: View {
     /// The real glow is sized for the full island; the thumbnail's pill is
     /// about half as tall.
     private static let glowScale: CGFloat = 0.5
-    private static let vividGlowOpacity = 0.9
-    private static let subtleGlowOpacity = 0.55
+    static let vividGlowOpacity = 0.9
+    static let subtleGlowOpacity = 0.55
 
     var body: some View {
         VStack(spacing: 8) {
@@ -378,7 +378,8 @@ struct TemplateThumbnail: View {
         .islandHaloPreview(glow, cornerRadius: Self.pillHeight / 2)
     }
 
-    private var glow: IslandHaloState {
+    /// The halo drawn around the pill. Internal because tests read it.
+    var glow: IslandHaloState {
         let style = template.nook.haloStyle
         guard style != .off, let color = template.previewGlow else { return .off }
         let metrics = IslandHaloMetrics.metrics(for: style)
@@ -386,7 +387,7 @@ struct TemplateThumbnail: View {
             source: .approval,
             color: color,
             motion: .steady,
-            restOpacity: style == .vivid ? Self.vividGlowOpacity : Self.subtleGlowOpacity,
+            restOpacity: (style == .vivid ? Self.vividGlowOpacity : Self.subtleGlowOpacity) * color.glowStrength,
             radius: metrics.radius * Self.glowScale,
             drop: metrics.drop * Self.glowScale
         )
@@ -408,7 +409,7 @@ struct TemplateThumbnail: View {
                 .frame(height: Self.slotSize)
         case .agents:
             HStack(spacing: 2.5) {
-                ForEach(Array([Color.orange, Color.blue, Color.green].enumerated()), id: \.offset) { _, color in
+                ForEach(Array([IslandDesignPalette.Neutral.rest, IslandDesignPalette.Neutral.rest, IslandDesignPalette.Neutral.rest].enumerated()), id: \.offset) { _, color in
                     Circle().fill(color).frame(width: 4.5, height: 4.5)
                 }
             }

@@ -25,14 +25,18 @@ import Testing
     @Test func theTwoStylesDrawOnAClosedPill() throws {
         for style in [IslandHaloStyle.subtle, .vivid] {
             let metrics = IslandHaloMetrics.metrics(for: style)
-            for (name, source, opacity, color) in [
-                ("running", IslandHaloSource.running, metrics.runningOpacity, IslandHaloRGB.running),
-                ("approval", .approval, metrics.breathingHigh, .approval),
-            ] {
-                let state = IslandHaloState(
-                    source: source, color: color, motion: .steady,
-                    restOpacity: opacity, radius: metrics.radius, drop: metrics.drop
-                )
+            let running = IslandHaloInputs(
+                style: style, policy: .reduced, isOpened: false, waiting: nil,
+                flashToken: nil, noticeTint: nil, musicTint: nil, isRunning: true,
+                palette: .standard
+            )
+            let runningState = IslandHaloState.resolve(running)
+            #expect(runningState.restOpacity == metrics.runningOpacity * IslandHaloRGB.neutralStrength)
+            let approvalState = IslandHaloState(
+                source: .approval, color: .approval, motion: .steady,
+                restOpacity: metrics.breathingHigh, radius: metrics.radius, drop: metrics.drop
+            )
+            for (name, state) in [("running", runningState), ("approval", approvalState)] {
                 let image = try Self.render(
                     Capsule().fill(Color.black)
                         .frame(width: 220, height: 32)

@@ -245,9 +245,9 @@ struct OnboardingGlowLegendEntry: Identifiable, Equatable {
         if let notice = palette.notice {
             entries.append(OnboardingGlowLegendEntry(id: "notice", color: notice.color))
         } else {
-            // The colors a timer that ends and the charger come with.
-            entries.append(OnboardingGlowLegendEntry(id: "timer", color: .orange))
-            entries.append(OnboardingGlowLegendEntry(id: "charger", color: .green))
+            // A timer that ends and the charger show white, the tour's neutral.
+            entries.append(OnboardingGlowLegendEntry(id: "timer", color: .white))
+            entries.append(OnboardingGlowLegendEntry(id: "charger", color: .white))
         }
         return entries
     }

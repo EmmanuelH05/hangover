@@ -178,14 +178,15 @@ struct UpdateCardView: View {
 /// for the one that holds off.
 struct UpdateCardButtonStyle: ButtonStyle {
     let prominent: Bool
+    @Environment(\.hangoverAccent) private var accent
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(prominent ? V6Palette.ink : .white.opacity(0.85))
+            .foregroundStyle(prominent ? accent.textOnHighlight(V6Palette.ink) : .white.opacity(0.85))
             .padding(.horizontal, 14)
             .frame(height: 28)
-            .background(Capsule().fill(prominent ? V6Palette.paper : Color.white.opacity(0.1)))
+            .background(Capsule().fill(prominent ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.1)))
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
     }

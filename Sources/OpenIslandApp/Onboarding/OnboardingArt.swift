@@ -25,11 +25,11 @@ enum OnboardingStyle {
     static let cardStroke = Color.white.opacity(0.1)
     static let selectedFill = Color.white.opacity(0.11)
 
-    /// The colors the glow starts with: waiting for approval, finished and
-    /// working. Only the pictures in the tour use these.
+    /// The color the glow starts with for waiting for approval, and the
+    /// neutral white of a finished step. Only the tour uses these: in its
+    /// pictures, on the ticks of its steps and for the words of a problem.
     static let waiting = Color(red: 231 / 255, green: 167 / 255, blue: 98 / 255)
-    static let finished = Color(red: 111 / 255, green: 185 / 255, blue: 130 / 255)
-    static let working = Color(red: 110 / 255, green: 167 / 255, blue: 255 / 255)
+    static let finished = IslandDesignPalette.Neutral.live
     /// The album color the pictures use where music is playing.
     static let album = Color(red: 255 / 255, green: 92 / 255, blue: 138 / 255)
 }
@@ -78,9 +78,9 @@ struct OnboardingPillArt: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            OnboardingPillSideArt(side: left, height: height, tint: glow)
+            OnboardingPillSideArt(side: left, height: height)
             Spacer(minLength: 0)
-            OnboardingPillSideArt(side: right, height: height, tint: glow)
+            OnboardingPillSideArt(side: right, height: height)
         }
         .padding(.horizontal, height * 0.36)
         .frame(width: width, height: height)
@@ -103,16 +103,15 @@ struct OnboardingPillArt: View {
 struct OnboardingPillSideArt: View {
     let side: OnboardingPillSide
     let height: CGFloat
-    var tint: Color?
 
-    private static let dotColors: [Color] = [.orange, OnboardingStyle.working, OnboardingStyle.finished]
+    private static let dotColors: [Color] = [IslandDesignPalette.Neutral.rest, IslandDesignPalette.Neutral.rest, IslandDesignPalette.Neutral.rest]
 
     var body: some View {
         switch side {
         case .nothing:
             Color.clear.frame(width: 1, height: 1)
         case .bars:
-            OnboardingBarsArt(color: tint ?? OnboardingStyle.paper.opacity(0.8))
+            OnboardingBarsArt(color: OnboardingStyle.paper.opacity(0.8))
                 .frame(width: height * 0.5, height: height * 0.42)
         case .count:
             Text("×3")
@@ -126,7 +125,7 @@ struct OnboardingPillSideArt: View {
             }
         case .date:
             VStack(spacing: 0) {
-                Rectangle().fill(Color.red).frame(height: height * 0.14)
+                Rectangle().fill(IslandDesignPalette.Neutral.done).frame(height: height * 0.14)
                 Text("14")
                     .font(.system(size: height * 0.3, weight: .bold, design: .rounded))
                     .foregroundStyle(.black)
@@ -146,7 +145,7 @@ struct OnboardingPillSideArt: View {
         case .weather:
             stacked(symbol: "cloud.sun.fill", text: "72°", tint: OnboardingStyle.paper)
         case .timer:
-            stacked(symbol: "timer", text: "24m", tint: .orange)
+            stacked(symbol: "timer", text: "24m", tint: IslandDesignPalette.Neutral.live)
         case .todos:
             stacked(symbol: "checkmark.circle", text: "5", tint: OnboardingStyle.paper)
         case .grid:
@@ -579,17 +578,18 @@ struct OnboardingChoiceCard<Content: View>: View {
 /// switch would come out blank in a snapshot.
 struct OnboardingSwitchArt: View {
     let isOn: Bool
+    @Environment(\.hangoverAccent) private var accent
 
     private static let size = CGSize(width: 38, height: 22)
     private static let knobInset: CGFloat = 3
 
     var body: some View {
         Capsule()
-            .fill(isOn ? OnboardingStyle.finished : Color.white.opacity(0.16))
+            .fill(isOn ? accent.highlight(OnboardingStyle.paper) : Color.white.opacity(0.16))
             .frame(width: Self.size.width, height: Self.size.height)
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Circle()
-                    .fill(Color.white)
+                    .fill(isOn ? accent.textOnHighlight(OnboardingStyle.ink) : Color.white)
                     .padding(Self.knobInset)
             }
             .accessibilityHidden(true)

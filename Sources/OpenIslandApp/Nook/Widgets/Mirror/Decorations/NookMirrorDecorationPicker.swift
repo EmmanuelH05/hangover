@@ -26,6 +26,7 @@ struct NookMirrorDecorationPicker: View {
     var isScrollable = true
 
     @State private var chosenTab: Tab?
+    @Environment(\.hangoverAccent) private var accent
 
     private var tab: Tab { chosenTab ?? startingTab }
 
@@ -101,10 +102,10 @@ struct NookMirrorDecorationPicker: View {
             } label: {
                 Text(lang.t("nook.mirror.decorations.done"))
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.95))
+                    .foregroundStyle(accent.textOnHighlight(V6Palette.ink))
                     .padding(.horizontal, 10)
                     .frame(height: Layout.pickerHeaderHeight)
-                    .background(Capsule().fill(Color.pink.opacity(0.55)))
+                    .background(Capsule().fill(accent.highlight(V6Palette.paper)))
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -194,7 +195,10 @@ struct NookMirrorDecorationPicker: View {
 
     private func tileRing(isSelected: Bool) -> some View {
         RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .strokeBorder(isSelected ? Color.pink.opacity(0.9) : Color.white.opacity(0.08), lineWidth: isSelected ? 1.5 : 0.5)
+            .strokeBorder(
+                isSelected ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.08),
+                lineWidth: isSelected ? 1.5 : 0.5
+            )
     }
 }
 

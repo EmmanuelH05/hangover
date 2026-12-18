@@ -290,7 +290,7 @@ struct NookWeatherContent: View {
 
     private func symbol(_ moment: NookWeatherReport.Moment, size: CGFloat) -> some View {
         Image(systemName: moment.condition.symbol(isDay: moment.isDay))
-            .symbolRenderingMode(.multicolor)
+            .symbolRenderingMode(.monochrome)
             .font(.system(size: size))
             .foregroundStyle(.white.opacity(0.9))
             .frame(minWidth: size * 1.2)
@@ -317,7 +317,7 @@ struct NookWeatherContent: View {
                         .lineLimit(1)
                         .fixedSize()
                     Image(systemName: hour.condition.symbol(isDay: hour.isDay))
-                        .symbolRenderingMode(.multicolor)
+                        .symbolRenderingMode(.monochrome)
                         .font(.system(size: symbolSize))
                         .foregroundStyle(.white.opacity(0.9))
                         .frame(height: symbolSize + 3)
@@ -329,7 +329,7 @@ struct NookWeatherContent: View {
                        chance >= NookWeatherLayout.shownPrecipitationChance {
                         Text("\(chance)%")
                             .font(.system(size: 9, weight: .medium))
-                            .foregroundStyle(Color(red: 0.45, green: 0.75, blue: 1))
+                            .foregroundStyle(IslandDesignPalette.Neutral.rest)
                             .lineLimit(1)
                     }
                 }
@@ -367,7 +367,7 @@ struct NookWeatherContent: View {
                         .lineLimit(1)
                         .fixedSize()
                     Image(systemName: (day.condition ?? .unknown).symbol(isDay: true))
-                        .symbolRenderingMode(.multicolor)
+                        .symbolRenderingMode(.monochrome)
                         .font(.system(size: compact ? 12 : 16))
                         .foregroundStyle(.white.opacity(0.9))
                         .frame(height: compact ? 13 : 19)
@@ -383,7 +383,7 @@ struct NookWeatherContent: View {
                            chance >= NookWeatherLayout.shownPrecipitationChance {
                             Text("\(chance)%")
                                 .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(Color(red: 0.45, green: 0.75, blue: 1))
+                                .foregroundStyle(IslandDesignPalette.Neutral.rest)
                                 .lineLimit(1)
                         }
                     }

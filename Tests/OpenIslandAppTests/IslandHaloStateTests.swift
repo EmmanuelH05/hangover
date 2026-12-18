@@ -37,6 +37,117 @@ struct IslandHaloStateTests {
     private let subtle = IslandHaloMetrics.subtle
     private let vivid = IslandHaloMetrics.vivid
 
+    // MARK: Glow strength
+
+    /// Palettes whose working and finish colors are not the neutral one.
+    private static var unDimmedPalettes: [(String, IslandHaloPalette)] {
+        [
+            ("signal", IslandHaloTheme.signal.palette),
+            ("daybreak", IslandHaloTheme.daybreak.palette),
+            ("white single", IslandHaloPalette.single(IslandHaloRGB(rgb: 0xFFFFFF))),
+        ]
+    }
+
+    @Test
+    func glowStrengthDimsOnlyTheExactNeutral() {
+        #expect(IslandHaloRGB.neutral.glowStrength == 0.35)
+        for color in [
+            IslandHaloRGB(rgb: 0xFFFFFF), IslandHaloRGB(rgb: 0xF5F5F0),
+            .legacyRunning, .approval,
+        ] {
+            #expect(color.glowStrength == 1)
+        }
+    }
+
+    @Test
+    func everyThemeColorBeyondTheDefaultGlowsAtFullStrength() {
+        for theme in IslandHaloTheme.all.dropFirst() {
+            for moment in IslandHaloMoment.allCases {
+                guard let color = theme.palette.color(for: moment) else { continue }
+                #expect(color.glowStrength == 1, "\(theme.id) \(moment)")
+            }
+        }
+    }
+
+    @Test
+    func workingGlowIsDimmedOnlyForTheNeutralColor() {
+        for style in [IslandHaloStyle.subtle, .vivid] {
+            let metrics = IslandHaloMetrics.metrics(for: style)
+            let standard = resolved(inputs(style: style, isRunning: true))
+            #expect(standard.restOpacity == metrics.runningOpacity * 0.35)
+            for (name, palette) in Self.unDimmedPalettes {
+                var input = inputs(style: style, isRunning: true)
+                input.palette = palette
+                #expect(resolved(input).restOpacity == metrics.runningOpacity, "\(name)")
+            }
+        }
+    }
+
+    @Test
+    func flashPeakIsDimmedOnlyForTheNeutralColor() {
+        for opened in [false, true] {
+            let metrics = opened ? IslandHaloMetrics.opened : subtle
+            let standard = resolved(inputs(isOpened: opened, flashToken: 1))
+            #expect(standard.motion == .flash(token: 1, peak: metrics.flashPeak * 0.35, duration: Motion.Halo.flash))
+            for (name, palette) in Self.unDimmedPalettes {
+                var input = inputs(isOpened: opened, flashToken: 1)
+                input.palette = palette
+                #expect(
+                    resolved(input).motion == .flash(token: 1, peak: metrics.flashPeak, duration: Motion.Halo.flash),
+                    "\(name) opened \(opened)"
+                )
+            }
+        }
+    }
+
+    @Test
+    func aNoticeKeepsItsStrengthWhateverItsTint() {
+        for tint in [IslandHaloRGB(rgb: 0xFFFFFF), IslandHaloRGB.rgb255(255, 149, 0)] {
+            #expect(resolved(inputs(noticeTint: tint)).restOpacity == subtle.noticeOpacity)
+        }
+        // The exact neutral as a notice's own tint is not dimmed either.
+        #expect(resolved(inputs(noticeTint: .neutral)).restOpacity == subtle.noticeOpacity)
+
+        var palette = IslandHaloPalette.standard
+        palette.notice = .neutral
+        var input = inputs(noticeTint: Self.tint)
+        input.palette = palette
+        let state = resolved(input)
+        #expect(state.color == .neutral)
+        #expect(state.restOpacity == subtle.noticeOpacity)
+    }
+
+    @Test
+    func aPaletteOfTheExactNeutralDimsOnlyTheWorkingGlowAndTheFinishFlash() {
+        func with(_ input: IslandHaloInputs) -> IslandHaloState {
+            var input = input
+            input.palette = .single(.neutral)
+            return resolved(input)
+        }
+
+        for kind in [IslandWaitingKind.approval, .question] {
+            let state = with(inputs(waiting: kind))
+            #expect(state.color == .neutral)
+            #expect(state.motion == .breathing(
+                period: kind == .approval ? Motion.Halo.approvalPeriod : Motion.Halo.questionPeriod,
+                low: subtle.breathingLow,
+                high: subtle.breathingHigh
+            ))
+        }
+        #expect(with(inputs(policy: .minimal, waiting: .approval)).restOpacity == subtle.breathingHigh)
+        #expect(with(inputs(noticeTint: Self.tint)).restOpacity == subtle.noticeOpacity)
+        #expect(with(inputs(musicTint: Self.tint)).restOpacity == subtle.musicOpacity)
+        var playing = inputs()
+        playing.isMusicPlaying = true
+        let music = with(playing)
+        #expect(music.source == .music)
+        #expect(music.color == .neutral)
+        #expect(music.restOpacity == subtle.musicOpacity)
+
+        #expect(with(inputs(isRunning: true)).restOpacity == subtle.runningOpacity * 0.35)
+        #expect(with(inputs(flashToken: 1)).motion == .flash(token: 1, peak: subtle.flashPeak * 0.35, duration: Motion.Halo.flash))
+    }
+
     // MARK: Priority table
 
     @Test
@@ -69,12 +180,12 @@ struct IslandHaloStateTests {
     }
 
     @Test
-    func completionFlashesGreenAndRestsAtZero() {
+    func completionFlashesTheNeutralAtItsDimmedPeakAndRestsAtZero() {
         let state = resolved(inputs(flashToken: 7))
 
         #expect(state.source == .completed)
         #expect(state.color == .completed)
-        #expect(state.motion == .flash(token: 7, peak: subtle.flashPeak, duration: Motion.Halo.flash))
+        #expect(state.motion == .flash(token: 7, peak: subtle.flashPeak * IslandHaloRGB.neutralStrength, duration: Motion.Halo.flash))
         #expect(state.restOpacity == 0)
         #expect(state.radius == subtle.radius)
         #expect(state.drop == subtle.drop)
@@ -101,13 +212,13 @@ struct IslandHaloStateTests {
     }
 
     @Test
-    func runningDriftsBlue() {
+    func runningDriftsInTheNeutralAtItsDimmedStrength() {
         let state = resolved(inputs(isRunning: true))
 
         #expect(state.source == .running)
         #expect(state.color == .running)
         #expect(state.motion == .drift(period: Motion.Halo.driftPeriod))
-        #expect(state.restOpacity == subtle.runningOpacity)
+        #expect(state.restOpacity == subtle.runningOpacity * IslandHaloRGB.neutralStrength)
     }
 
     @Test
@@ -182,10 +293,10 @@ struct IslandHaloStateTests {
         #expect(approval.radius == vivid.radius)
         #expect(approval.drop == vivid.drop)
 
-        #expect(resolved(inputs(style: .vivid, flashToken: 2)).motion == .flash(token: 2, peak: vivid.flashPeak, duration: Motion.Halo.flash))
+        #expect(resolved(inputs(style: .vivid, flashToken: 2)).motion == .flash(token: 2, peak: vivid.flashPeak * IslandHaloRGB.neutralStrength, duration: Motion.Halo.flash))
         #expect(resolved(inputs(style: .vivid, noticeTint: Self.tint)).restOpacity == vivid.noticeOpacity)
         #expect(resolved(inputs(style: .vivid, musicTint: Self.tint)).restOpacity == vivid.musicOpacity)
-        #expect(resolved(inputs(style: .vivid, isRunning: true)).restOpacity == vivid.runningOpacity)
+        #expect(resolved(inputs(style: .vivid, isRunning: true)).restOpacity == vivid.runningOpacity * IslandHaloRGB.neutralStrength)
     }
 
     @Test
@@ -214,7 +325,7 @@ struct IslandHaloStateTests {
 
         #expect(state.source == .completed)
         #expect(state.color == .completed)
-        #expect(state.motion == .flash(token: 4, peak: opened.flashPeak, duration: Motion.Halo.flash))
+        #expect(state.motion == .flash(token: 4, peak: opened.flashPeak * IslandHaloRGB.neutralStrength, duration: Motion.Halo.flash))
         #expect(state.restOpacity == 0)
         #expect(state.radius == opened.radius)
         #expect(state.drop == opened.drop)
@@ -265,16 +376,16 @@ struct IslandHaloStateTests {
         let running = resolved(inputs(policy: .reduced, isRunning: true))
         #expect(running.source == .running)
         #expect(running.motion == .steady)
-        #expect(running.restOpacity == subtle.runningOpacity)
+        #expect(running.restOpacity == subtle.runningOpacity * IslandHaloRGB.neutralStrength)
     }
 
     @Test
     func reducedKeepsTheFlashAsAFlash() {
         let state = resolved(inputs(policy: .reduced, flashToken: 9))
-        #expect(state.motion == .flash(token: 9, peak: subtle.flashPeak, duration: Motion.Halo.flash))
+        #expect(state.motion == .flash(token: 9, peak: subtle.flashPeak * IslandHaloRGB.neutralStrength, duration: Motion.Halo.flash))
 
         let opened = resolved(inputs(policy: .reduced, isOpened: true, flashToken: 9))
-        #expect(opened.motion == .flash(token: 9, peak: IslandHaloMetrics.opened.flashPeak, duration: Motion.Halo.flash))
+        #expect(opened.motion == .flash(token: 9, peak: IslandHaloMetrics.opened.flashPeak * IslandHaloRGB.neutralStrength, duration: Motion.Halo.flash))
     }
 
     @Test
@@ -301,7 +412,7 @@ struct IslandHaloStateTests {
 
         let flash = resolved(inputs(policy: .conserving, flashToken: 5))
         #expect(flash.source == .completed)
-        #expect(flash.motion == .flash(token: 5, peak: subtle.flashPeak, duration: Motion.Halo.flash))
+        #expect(flash.motion == .flash(token: 5, peak: subtle.flashPeak * IslandHaloRGB.neutralStrength, duration: Motion.Halo.flash))
 
         let notice = resolved(inputs(policy: .conserving, noticeTint: Self.tint))
         #expect(notice.source == .notice)
@@ -452,8 +563,8 @@ struct IslandHaloStateTests {
         let state = try #require(forced("flash"))
 
         #expect(state.source == .completed)
-        #expect(state.motion == .flash(token: 1, peak: subtle.flashPeak, duration: Motion.Halo.flash))
-        #expect(state.restOpacity == subtle.flashPeak)
+        #expect(state.motion == .flash(token: 1, peak: subtle.flashPeak * IslandHaloRGB.neutralStrength, duration: Motion.Halo.flash))
+        #expect(state.restOpacity == subtle.flashPeak * IslandHaloRGB.neutralStrength)
         #expect(state.radius == subtle.radius)
     }
 
@@ -513,7 +624,7 @@ struct IslandHaloStateTests {
         #expect(vividApproval.motion == .breathing(period: Motion.Halo.approvalPeriod, low: vivid.breathingLow, high: vivid.breathingHigh))
 
         let vividFlash = try #require(forced("flash", extra: ["OPEN_ISLAND_HALO_STYLE": "Vivid"]))
-        #expect(vividFlash.restOpacity == vivid.flashPeak)
+        #expect(vividFlash.restOpacity == vivid.flashPeak * IslandHaloRGB.neutralStrength)
 
         for style in ["subtle", "off", "loud", ""] {
             let state = try #require(forced("approval", extra: ["OPEN_ISLAND_HALO_STYLE": style]))

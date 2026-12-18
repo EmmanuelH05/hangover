@@ -13,14 +13,14 @@ struct AgentsGridRightSlotTests {
         let model = makeAgentsSlotModel()
 
         let now = Date(timeIntervalSince1970: 100_000)
-        let sessionA = makeSession(id: "A", firstSeenAt: now,                       updatedAt: now.addingTimeInterval(60))
-        let sessionB = makeSession(id: "B", firstSeenAt: now.addingTimeInterval(10), updatedAt: now.addingTimeInterval(5))
-        let sessionC = makeSession(id: "C", firstSeenAt: now.addingTimeInterval(20), updatedAt: now.addingTimeInterval(120))
+        let sessionA = makeSession(id: "A", firstSeenAt: now,                       updatedAt: now.addingTimeInterval(60), phase: .running)
+        let sessionB = makeSession(id: "B", firstSeenAt: now.addingTimeInterval(10), updatedAt: now.addingTimeInterval(5), phase: .completed)
+        let sessionC = makeSession(id: "C", firstSeenAt: now.addingTimeInterval(20), updatedAt: now.addingTimeInterval(120), phase: .waitingForApproval)
 
         // Insertion order differs from historical order — the grid must still
         // present A, B, C.
         model.state = SessionState(sessions: [sessionC, sessionA, sessionB])
-        guard case let .agents(cells)? = model.islandClosedRightSlotContent() else {
+        guard case let .agents(cells)? = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) else {
             Issue.record("Expected .agents right-slot content")
             return
         }
@@ -30,7 +30,7 @@ struct AgentsGridRightSlotTests {
         var bumped = sessionB
         bumped.updatedAt = now.addingTimeInterval(1_000)
         model.state = SessionState(sessions: [sessionC, sessionA, bumped])
-        guard case let .agents(cells2)? = model.islandClosedRightSlotContent() else {
+        guard case let .agents(cells2)? = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) else {
             Issue.record("Expected .agents right-slot content after bump")
             return
         }
@@ -47,22 +47,23 @@ struct AgentsGridRightSlotTests {
         let model = makeAgentsSlotModel()
 
         let now = Date(timeIntervalSince1970: 200_000)
-        let sessionA = makeSession(id: "A", firstSeenAt: now,                       updatedAt: now)
-        let sessionB = makeSession(id: "B", firstSeenAt: now.addingTimeInterval(10), updatedAt: now.addingTimeInterval(10))
-        let sessionC = makeSession(id: "C", firstSeenAt: now.addingTimeInterval(20), updatedAt: now.addingTimeInterval(20))
+        let sessionA = makeSession(id: "A", firstSeenAt: now,                       updatedAt: now, phase: .running)
+        let sessionB = makeSession(id: "B", firstSeenAt: now.addingTimeInterval(10), updatedAt: now.addingTimeInterval(10), phase: .completed)
+        let sessionC = makeSession(id: "C", firstSeenAt: now.addingTimeInterval(20), updatedAt: now.addingTimeInterval(20), phase: .waitingForApproval)
 
         model.state = SessionState(sessions: [sessionA, sessionB, sessionC])
-        _ = model.islandClosedRightSlotContent()
+        _ = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile)
 
         // Later: a fourth session is discovered, but its historical
         // firstSeenAt pre-dates everything (e.g. found in a rollout tail).
         let sessionD = makeSession(
             id: "D",
             firstSeenAt: now.addingTimeInterval(-500),
-            updatedAt: now.addingTimeInterval(40)
+            updatedAt: now.addingTimeInterval(40),
+            phase: .completed
         )
         model.state = SessionState(sessions: [sessionA, sessionB, sessionC, sessionD])
-        guard case let .agents(cells)? = model.islandClosedRightSlotContent() else {
+        guard case let .agents(cells)? = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) else {
             Issue.record("Expected .agents right-slot content")
             return
         }
@@ -79,20 +80,20 @@ struct AgentsGridRightSlotTests {
         let model = makeAgentsSlotModel()
 
         let now = Date(timeIntervalSince1970: 300_000)
-        let sessionA = makeSession(id: "A", firstSeenAt: now,                       updatedAt: now)
-        let sessionB = makeSession(id: "B", firstSeenAt: now.addingTimeInterval(10), updatedAt: now.addingTimeInterval(10))
-        let sessionC = makeSession(id: "C", firstSeenAt: now.addingTimeInterval(20), updatedAt: now.addingTimeInterval(20))
+        let sessionA = makeSession(id: "A", firstSeenAt: now,                       updatedAt: now, phase: .running)
+        let sessionB = makeSession(id: "B", firstSeenAt: now.addingTimeInterval(10), updatedAt: now.addingTimeInterval(10), phase: .completed)
+        let sessionC = makeSession(id: "C", firstSeenAt: now.addingTimeInterval(20), updatedAt: now.addingTimeInterval(20), phase: .waitingForApproval)
 
         model.state = SessionState(sessions: [sessionA, sessionB, sessionC])
-        _ = model.islandClosedRightSlotContent()
+        _ = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile)
 
         // B transiently leaves the surfaced set.
         model.state = SessionState(sessions: [sessionA, sessionC])
-        _ = model.islandClosedRightSlotContent()
+        _ = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile)
 
         // B returns. Its ticket is preserved → order is still A, B, C.
         model.state = SessionState(sessions: [sessionA, sessionB, sessionC])
-        guard case let .agents(cells)? = model.islandClosedRightSlotContent() else {
+        guard case let .agents(cells)? = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) else {
             Issue.record("Expected .agents right-slot content")
             return
         }
@@ -119,7 +120,7 @@ struct AgentsGridRightSlotTests {
         }
         model.state = SessionState(sessions: sessions)
 
-        guard case let .agents(cells)? = model.islandClosedRightSlotContent() else {
+        guard case let .agents(cells)? = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) else {
             Issue.record("Expected .agents right-slot content")
             return
         }
@@ -151,7 +152,7 @@ struct AgentsGridRightSlotTests {
 
         model.state = SessionState(sessions: [running, waitingA, completed])
 
-        guard case let .agents(cells)? = model.islandClosedRightSlotContent() else {
+        guard case let .agents(cells)? = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) else {
             Issue.record("Expected .agents right-slot content")
             return
         }
@@ -170,6 +171,35 @@ struct AgentsGridRightSlotTests {
         #expect(s2 == .idle)
     }
 
+    /// Running and resting cells are the same neutral color whatever the
+    /// tool, and a waiting cell carries the waiting color.
+    @Test
+    func cellColorIgnoresTheToolAndFollowsTheState() {
+        let model = makeAgentsSlotModel()
+        let now = Date(timeIntervalSince1970: 300_000)
+        var running = makeSession(id: "R", firstSeenAt: now, updatedAt: now)
+        running.tool = .claudeCode
+        var resting = makeSession(id: "I", firstSeenAt: now.addingTimeInterval(1), updatedAt: now, phase: .completed)
+        resting.tool = .codex
+        var waiting = makeSession(id: "W", firstSeenAt: now.addingTimeInterval(2), updatedAt: now, phase: .waitingForApproval)
+        waiting.tool = .codex
+
+        var asking = makeSession(id: "Q", firstSeenAt: now.addingTimeInterval(3), updatedAt: now, phase: .waitingForAnswer)
+        asking.tool = .claudeCode
+
+        model.state = SessionState(sessions: [running, resting, waiting, asking])
+        guard case let .agents(cells)? = model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) else {
+            Issue.record("Expected .agents right-slot content")
+            return
+        }
+        #expect(cells == [
+            .session(color: IslandDesignPalette.Neutral.rest, state: .running),
+            .session(color: IslandDesignPalette.Neutral.rest, state: .idle),
+            .session(color: IslandDesignPalette.Status.waitingForApproval, state: .waiting),
+            .session(color: IslandDesignPalette.Status.waitingForApproval, state: .waiting),
+        ])
+    }
+
     // MARK: - helpers
 
     /// The implicit `islandRightSlot` setter resolves the display profile
@@ -184,7 +214,6 @@ struct AgentsGridRightSlotTests {
     }
 
     private static func cellFor(_ session: AgentSession) -> AgentGridCell {
-        let color = Color(hex: session.tool.brandColorHex) ?? .gray
         let state: AgentGridCellState
         if session.phase.requiresAttention {
             state = .waiting
@@ -193,6 +222,7 @@ struct AgentsGridRightSlotTests {
         } else {
             state = .idle
         }
+        let color = state == .waiting ? IslandDesignPalette.Status.waitingForApproval : IslandDesignPalette.Neutral.rest
         return .session(color: color, state: state)
     }
 

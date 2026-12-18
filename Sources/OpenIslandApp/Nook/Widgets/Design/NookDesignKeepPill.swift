@@ -34,10 +34,10 @@ struct NookDesignKeepPill: View {
                 .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(isOn ? accent.textOnHighlight(.black) : accent.highlight(.orange))
+                .foregroundStyle(isOn ? accent.textOnHighlight(V6Palette.ink) : accent.highlight(V6Palette.paper))
                 .padding(.horizontal, 5)
                 .frame(height: Self.height)
-                .background(Capsule().fill(isOn ? accent.highlight(.orange) : Color.white.opacity(0.1)))
+                .background(Capsule().fill(isOn ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.1)))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

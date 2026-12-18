@@ -59,7 +59,7 @@ struct NookLinkAudioRow: View {
             HStack(spacing: 4) {
                 Image(systemName: "checkmark")
                     .font(.system(size: 8.5, weight: .bold))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(IslandDesignPalette.Neutral.live)
                 // The small card has no room for both words and the findings:
                 // the tick says it is saved.
                 if job.findings?.shownText == nil || !isCompact {

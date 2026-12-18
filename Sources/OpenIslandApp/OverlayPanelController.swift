@@ -126,6 +126,10 @@ final class OverlayPanelController {
     /// resolve the same screen.
     private var lastPreferredScreenID: String?
 
+    /// The display the last frame was applied on, which tells a move to
+    /// another display from a new size on the same one.
+    private var lastFrameScreenID: String?
+
     /// How many times the window frame was set after the panel existed.
     /// `HarnessArtifactRecorder` writes it into report.json.
     private(set) var frameChangeCount = 0
@@ -347,9 +351,26 @@ final class OverlayPanelController {
         )
     }
 
+    /// Whether a frame on `new` follows one applied on a different display.
+    /// Nothing before it (`last` is nil) is not a move.
+    nonisolated static func movedToAnotherDisplay(last: String?, new: String) -> Bool {
+        guard let last else { return false }
+        return last != new
+    }
+
     private func applyFrame(for placement: IslandPlacement, to panel: NSPanel) {
         let current = panel.frame
         let target = placement.frame
+
+        // On another display the hover state starts fresh: a click that
+        // closed the island there says nothing about the pointer here. A
+        // new width on the same display keeps it, or a click to close would
+        // be undone by the frame change that follows it.
+        if Self.movedToAnotherDisplay(last: lastFrameScreenID, new: placement.screenID) {
+            isHoverSuppressedUntilExit = false
+            cancelHoverOpenImmediately()
+        }
+        lastFrameScreenID = placement.screenID
 
         guard IslandPanelSizing.isHeightOnlyChange(from: current, to: target) else {
             // A narrower look chosen while the island fades out: the fading
@@ -618,7 +639,7 @@ final class OverlayPanelController {
         guard !screens.isEmpty else { return nil }
 
         if let preferredScreenID,
-           let screen = screens.first(where: { OverlayDisplayResolver.screenID(for: $0) == preferredScreenID }) {
+           let screen = OverlayDisplayResolver.screen(withID: preferredScreenID) {
             return screen
         }
 
@@ -679,6 +700,7 @@ final class OverlayPanelController {
 
     func handleMouseMoved(_ screenLocation: NSPoint) {
         guard let model else { return }
+        model.overlay.notePointer(at: screenLocation)
 
         // The pointer only moves freely with no button down. A file drag
         // whose mouse-up was never seen ends here.
@@ -726,6 +748,10 @@ final class OverlayPanelController {
     ///   click (double-click word selection, double activation).
     func handleMouseDown(_ screenLocation: NSPoint, isLocalEvent: Bool) {
         guard let model else { return }
+        model.overlay.notePress(at: screenLocation)
+        // Whatever the rules below decide, the coordinator hears that they
+        // are done with this press.
+        defer { model.overlay.pressSettled() }
 
         let isOpened = model.notchStatus == .opened
         let inExpandedArea = isPointInExpandedArea(screenLocation)
@@ -832,7 +858,8 @@ final class OverlayPanelController {
             isOverScrollableContent(
                 windowLocation: windowLocation,
                 windowNumber: windowNumber,
-                travel: IslandScrollTravel.of(direction, isNaturalScrolling: sample.isNaturalScrolling)
+                travel: IslandScrollTravel.of(direction, isNaturalScrolling: sample.isNaturalScrolling),
+                isPlainWheel: sample.phase == .none && !sample.isMomentum
             )
         }
 
@@ -879,16 +906,33 @@ final class OverlayPanelController {
     }
 
     /// Whether the view under a local scroll event sits in a scroll view
-    /// that can still travel `travel`. Nothing found answers false.
+    /// that can still travel `travel`, or, for a plain wheel, in a sideways
+    /// row that can. Nothing found answers false.
     private func isOverScrollableContent(
         windowLocation: NSPoint,
         windowNumber: Int,
-        travel: IslandScrollTravel?
+        travel: IslandScrollTravel?,
+        isPlainWheel: Bool
     ) -> Bool {
         guard let travel, let panel, panel.windowNumber == windowNumber,
               let content = panel.contentView, let frameView = content.superview else { return false }
         let hit = content.hitTest(frameView.convert(windowLocation, from: nil))
-        return IslandScrollContent.isScrollable(from: hit, windowPoint: windowLocation, travel: travel)
+        return IslandScrollContent.takesScroll(
+            from: hit,
+            windowPoint: windowLocation,
+            travel: travel,
+            isPlainWheel: isPlainWheel
+        )
+    }
+
+    /// A mouse wheel over a row that scrolls sideways (the tray's files):
+    /// the row gets the event turned onto its axis, and the answer is true.
+    /// Every other scroll event answers false and goes its usual way.
+    func panelScrolledSidewaysRow(_ event: NSEvent) -> Bool {
+        guard IslandSidewaysWheel.isPlainUpDown(event), let panel,
+              let content = panel.contentView, let frameView = content.superview else { return false }
+        let hit = content.hitTest(frameView.convert(event.locationInWindow, from: nil))
+        return IslandSidewaysWheel.scrollRow(under: hit, windowPoint: event.locationInWindow, with: event)
     }
 
     // MARK: - Files dragged to the island
@@ -903,6 +947,7 @@ final class OverlayPanelController {
     /// dragged file instead (`IslandFileDragTracker`).
     func handleMouseDragged(_ screenLocation: NSPoint) {
         guard let model else { return }
+        model.overlay.notePointer(at: screenLocation)
 
         let step = fileDrag.dragged(
             isPointerOverIsland: isPointInFileDragZone(screenLocation),
@@ -1238,7 +1283,7 @@ final class OverlayPanelController {
     }
 
     private func closedSurfaceRect(for model: AppModel) -> NSRect? {
-        guard let screen = resolveTargetScreen() else {
+        guard let screen = resolveTargetScreen(preferredScreenID: lastPreferredScreenID) else {
             return nil
         }
 
@@ -1588,6 +1633,11 @@ private final class NotchPanel: NSPanel {
             if !isKeyWindow, !ignoresMouseEvents {
                 makeKey()
             }
+        }
+        // A wheel mouse only rolls up and down. Over a row that scrolls
+        // sideways the row takes it, turned.
+        if event.type == .scrollWheel, notchController?.panelScrolledSidewaysRow(event) == true {
+            return
         }
         super.sendEvent(event)
     }

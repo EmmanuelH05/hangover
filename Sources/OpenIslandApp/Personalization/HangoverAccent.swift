@@ -1,13 +1,13 @@
 import AppKit
+import OpenIslandCore
 import SwiftUI
 
 /// The accent color the user picked (D62). One choice for the whole app, not
 /// one per display: it colors what is a highlight or a selected state, in
 /// the island, in Settings and in the welcome tour.
 enum HangoverAccentChoice: String, CaseIterable, Identifiable, Sendable {
-    /// The look Hangover came with, named Classic in Settings: paper in
-    /// Settings and the tour, orange in the Nook. Each highlight keeps the
-    /// color it always had.
+    /// No accent, named Classic in Settings (CD5). Each highlight draws the
+    /// color its own view names for it: paper for most, white for a few.
     case standard = "classic"
     /// The accent color picked in macOS System Settings, followed live.
     case system
@@ -44,10 +44,13 @@ enum HangoverAccentChoice: String, CaseIterable, Identifiable, Sendable {
     /// The choices that are one fixed color, in the order Settings lists them.
     static let fixed: [HangoverAccentChoice] = allCases.filter { $0.fixedColor != nil }
 
-    /// What an install starts with, and what an update gives a user who
-    /// never picked. The owner's choice: purple for everyone, in place of
-    /// the orange the Nook came with.
-    static let start: HangoverAccentChoice = .purple
+    /// What a new install starts with: Classic, which is paper (CD5).
+    static let start: HangoverAccentChoice = .standard
+
+    /// What an install started with before paper. A copy that ran before
+    /// the change and never picked an accent keeps showing it: nobody's
+    /// island changes color with an update.
+    static let earlierStart: HangoverAccentChoice = .purple
 }
 
 /// The one place that says what the accent is: how a choice becomes a
@@ -55,11 +58,57 @@ enum HangoverAccentChoice: String, CaseIterable, Identifiable, Sendable {
 enum HangoverAccent {
     static let defaultsKey = "app.accentColor"
 
-    /// The start color unless something else was picked. A value this build
-    /// does not know, such as one a newer build wrote, reads as the start
-    /// color too.
+    /// Where the accent this install started with is kept. It is apart from
+    /// the pick, which stays empty until the user picks.
+    static let startKey = "app.accentColor.start"
+
+    /// The pick, or what this install started with when nothing was picked.
+    /// A value this build does not know, such as one a newer build wrote,
+    /// reads as the start too.
     static func load(from defaults: UserDefaults) -> HangoverAccentChoice {
-        defaults.string(forKey: defaultsKey).flatMap(HangoverAccentChoice.init(rawValue:)) ?? .start
+        defaults.string(forKey: defaultsKey).flatMap(HangoverAccentChoice.init(rawValue:)) ?? start(for: defaults)
+    }
+
+    /// What this install shows until an accent is picked: the start that
+    /// was kept for it, and with none kept yet, purple for a copy that has
+    /// run before and paper for a new one.
+    static func start(for defaults: UserDefaults) -> HangoverAccentChoice {
+        if let kept = keptStart(in: defaults) { return kept }
+        return hasRunBefore(defaults) ? .earlierStart : .start
+    }
+
+    /// Writes down what this install starts with, once. It has to happen
+    /// when the app is built at launch, before that launch leaves any mark
+    /// of its own: by its second launch a new install looks like a copy
+    /// that has run before, and only the kept start tells the two apart.
+    static func keepStart(in defaults: UserDefaults) {
+        // Anything on record stays, a value from a newer build included.
+        guard defaults.object(forKey: startKey) == nil else { return }
+        defaults.set(start(for: defaults).rawValue, forKey: startKey)
+    }
+
+    private static func keptStart(in defaults: UserDefaults) -> HangoverAccentChoice? {
+        defaults.string(forKey: startKey).flatMap(HangoverAccentChoice.init(rawValue:))
+    }
+
+    /// The updater's own note that it has started once in this copy. Sparkle
+    /// writes it, in every released build since updates began.
+    static let updaterHasRunKey = "SUHasLaunchedBefore"
+
+    /// True when this copy has run before: the welcome tour ended, the
+    /// hooks were looked at, a launch wrote down its version, the updater
+    /// started, or the agents switch was moved. Any one is enough, since no
+    /// single mark is in every build that showed purple. A new install has
+    /// none of them when the app is built: each is written later in a
+    /// launch.
+    static func hasRunBefore(_ defaults: UserDefaults) -> Bool {
+        let store = AgentIntentStore(defaults: defaults)
+        return store.firstLaunchCompleted
+            || store.welcomeTourEnded
+            || store.migrationVersion > 0
+            || defaults.string(forKey: UpdateFlow.lastSeenVersionKey) != nil
+            || defaults.bool(forKey: updaterHasRunKey)
+            || defaults.object(forKey: AgentsSwitch.defaultsKey) != nil
     }
 
     static func save(_ choice: HangoverAccentChoice, to defaults: UserDefaults) {
@@ -276,7 +325,8 @@ final class SystemAccentMonitor {
 @MainActor
 @Observable
 final class HangoverAccentModel {
-    /// Default until something else is picked. A change is saved at once.
+    /// What the install started with until something else is picked. A
+    /// change is saved at once.
     var choice: HangoverAccentChoice {
         didSet {
             guard choice != oldValue else { return }
@@ -294,6 +344,7 @@ final class HangoverAccentModel {
         center: NotificationCenter = .default
     ) {
         self.defaults = defaults
+        HangoverAccent.keepStart(in: defaults)
         choice = HangoverAccent.load(from: defaults)
         system = SystemAccentMonitor(provider: provider ?? LiveSystemAccent(), center: center)
     }

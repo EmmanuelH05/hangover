@@ -410,6 +410,9 @@ final class NookModel {
     @ObservationIgnored private var transientSerial = 0
     @ObservationIgnored private var lastFinishedTransient = 0
     @ObservationIgnored private var hasStarted = false
+    /// True once `startFollowingPlayer()` has run, which keeps a second
+    /// call from watching the player twice.
+    @ObservationIgnored private var isFollowingPlayer = false
 
     /// The three services default to the real ones. A test of permission
     /// timing hands in services that carry permissions of its own. Every
@@ -510,8 +513,7 @@ final class NookModel {
     func start() {
         guard !hasStarted else { return }
         hasStarted = true
-        media.start()
-        observePlayback()
+        startFollowingPlayer()
         calendar.start(nook: self)
         reminders.start(nook: self)
         todo.start(nook: self)
@@ -531,6 +533,17 @@ final class NookModel {
         // Nothing above asks macOS for the calendar or Reminders. From here
         // on a widget that is shown or turned on may (`NookAccessTiming`).
         allowsAccessRequests = asksMacOSForAccess
+    }
+
+    /// Starts the player and follows it: music counts as live on the closed
+    /// island only once this has run. `start()` begins with it. A test that
+    /// needs live music calls it alone, which leaves the sound hardware, the
+    /// battery and every other service unstarted.
+    func startFollowingPlayer() {
+        guard !isFollowingPlayer else { return }
+        isFollowingPlayer = true
+        media.start()
+        observePlayback()
     }
 
     /// Link to MP3 starts, and looks for its two programs, only where the
@@ -741,7 +754,7 @@ final class NookModel {
             timerText: timer.closedText,
             timerLeading: .symbol(
                 NookPomodoroLook.symbol(for: timer.pomodoro),
-                NookPomodoroLook.tint(for: timer.pomodoro)
+                NookPomodoroLook.roundTint
             ),
             media: closedMediaActivity,
             preferences: preferences,

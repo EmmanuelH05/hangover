@@ -560,7 +560,7 @@ struct NookMediaCard: View {
     private func shuffleButton(_ state: NowPlayingState, size: CGFloat = 13, hit: CGFloat = 30) -> some View {
         if showsModes {
             let mode = nook.media.shuffle ?? .off
-            transportButton("shuffle", size: size - 1, hit: hit, isOn: mode.isOn) { nook.media.toggleShuffle() }
+            transportButton("shuffle", size: size - 1, hit: hit, isOn: mode.isOn, dimsWhenOff: true) { nook.media.toggleShuffle() }
                 .modifier(modeButtonChrome(mode.labelKey))
                 .demoTarget(.shuffle)
         }
@@ -571,7 +571,7 @@ struct NookMediaCard: View {
     private func repeatButton(_ state: NowPlayingState, size: CGFloat = 13, hit: CGFloat = 30) -> some View {
         if showsModes {
             let mode = nook.media.repeating ?? .off
-            transportButton(mode.symbol, size: size - 1, hit: hit, isOn: mode.isOn) { nook.media.cycleRepeat() }
+            transportButton(mode.symbol, size: size - 1, hit: hit, isOn: mode.isOn, dimsWhenOff: true) { nook.media.cycleRepeat() }
                 .modifier(modeButtonChrome(mode.labelKey))
                 .demoTarget(.repeatMode)
         }
@@ -613,11 +613,11 @@ struct NookMediaCard: View {
         .onDisappear { isPickingSpeaker = false }
     }
 
-    private func transportButton(_ systemName: String, size: CGFloat = 13, hit: CGFloat = 30, isOn: Bool = false, action: @escaping () -> Void) -> some View {
+    private func transportButton(_ systemName: String, size: CGFloat = 13, hit: CGFloat = 30, isOn: Bool = false, dimsWhenOff: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: size, weight: .bold))
-                .foregroundStyle(isOn ? accent.highlight(.orange) : Color.white.opacity(0.9))
+                .foregroundStyle(isOn ? accent.highlight(V6Palette.paper) : Color.white.opacity(dimsWhenOff ? 0.45 : 0.9))
                 .frame(width: hit, height: hit)
                 .contentShape(Rectangle())
         }

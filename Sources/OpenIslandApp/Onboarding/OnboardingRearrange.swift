@@ -18,7 +18,7 @@ enum OnboardingRearrangeStep: String, CaseIterable, Identifiable, Sendable {
     /// `NookWidgetEditChrome`: the grip in a tile's corner snaps the tile to
     /// the next size, one step to each `resizeStep` of drag.
     case resize
-    /// `NookWidgetEditChrome`: the orange button the island shows under the
+    /// `NookWidgetEditChrome`: the Done button the island shows under the
     /// widgets, which the page names in the app's own word.
     case finish
 

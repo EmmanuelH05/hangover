@@ -46,7 +46,7 @@ struct NookCalendarCompactView: View {
                 .lineLimit(1)
             Text(now.formatted(.dateTime.day()))
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(accent.highlight(.orange))
+                .foregroundStyle(accent.highlight(V6Palette.paper))
             Spacer(minLength: 0)
             NookCalendarAddButton(isInline: true) { onAdd(now) }
         }

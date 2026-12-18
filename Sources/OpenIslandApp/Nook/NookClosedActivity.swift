@@ -86,8 +86,8 @@ struct NookTransientActivity: Equatable {
 struct NookClosedChip: Equatable {
     var keys: String?
     var title: String
-    /// The paper style for the chip that goes ahead (K5), the plain one
-    /// for the chip that holds off.
+    /// The highlighted style for the chip that goes ahead (K5), the plain
+    /// one for the chip that holds off.
     var isPrimary: Bool = false
 
     /// About what the chip measures: the keys box, the gap and the title.
@@ -185,10 +185,12 @@ struct NookLeadingTextView: View {
 }
 
 /// The two chips on the pill's right wing, the agent card's chips drawn
-/// small: keys in a box first, the title after (K6). The chip that goes
-/// ahead is paper, never amber (K5).
+/// small: keys in a box first, the title after (K6). The keys box of the
+/// chip that goes ahead is the accent, and paper on Classic, never amber
+/// (K5).
 struct NookClosedChipsView: View {
     let chips: NookClosedChips
+    @Environment(\.hangoverAccent) private var accent
 
     var body: some View {
         HStack(spacing: NookClosedChips.gap) {
@@ -203,12 +205,12 @@ struct NookClosedChipsView: View {
             if let keys = chip.keys {
                 Text(keys)
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(chip.isPrimary ? V6Palette.ink : V6Palette.paper.opacity(0.66))
+                    .foregroundStyle(chip.isPrimary ? accent.textOnHighlight(V6Palette.ink) : V6Palette.paper.opacity(0.66))
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .background(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(chip.isPrimary ? V6Palette.paper : Color.white.opacity(0.1))
+                            .fill(chip.isPrimary ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.1))
                     )
             }
             Text(chip.title)
@@ -416,7 +418,7 @@ struct NookSideSlotView: View {
         case let .date(day):
             VStack(spacing: 0) {
                 Rectangle()
-                    .fill(Color.red)
+                    .fill(IslandDesignPalette.Neutral.done)
                     .frame(height: size * 0.22)
                 Text("\(day)")
                     .font(.system(size: size * 0.46, weight: .bold, design: .rounded))
@@ -431,7 +433,7 @@ struct NookSideSlotView: View {
         case let .battery(percent, isCharging):
             Text("\(percent)")
                 .font(.system(size: size * 0.46, weight: .bold, design: .monospaced))
-                .foregroundStyle(isCharging ? Color.green : (percent <= Self.lowBattery ? Color.red : V6Palette.paper))
+                .foregroundStyle(isCharging ? IslandDesignPalette.Neutral.live : (percent <= Self.lowBattery ? Color.red : V6Palette.paper))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
@@ -447,7 +449,7 @@ struct NookSideSlotView: View {
         case let .weather(text, symbol):
             stackedGlyph(symbol: symbol, text: text, tint: V6Palette.paper)
         case let .timer(text):
-            stackedGlyph(symbol: "timer", text: text, tint: .orange)
+            stackedGlyph(symbol: "timer", text: text, tint: IslandDesignPalette.Neutral.live)
         case let .todos(count):
             stackedGlyph(symbol: "checkmark.circle", text: NookSideSlotContent.todosText(count), tint: V6Palette.paper)
         case let .notice(text):

@@ -21,8 +21,9 @@ enum PreviewMoment: String, CaseIterable, Identifiable, Sendable {
 enum PreviewSamples {
     /// The album color of the sample track.
     static let musicTint = IslandHaloRGB.rgb255(255, 55, 95)
-    /// The color of the sample notice, a timer that just ended.
-    static let noticeTint = IslandHaloRGB.rgb255(255, 159, 10)
+    /// The color of the sample notice, a timer that just ended: white, as
+    /// the timer's own notice is.
+    static let noticeTint = IslandHaloRGB(rgb: 0xFFFFFF)
     static let noticeSymbol = "timer"
     static let noticeText = "Timer done"
     /// Agents in the samples: the count badge, the grid and the agents bar.

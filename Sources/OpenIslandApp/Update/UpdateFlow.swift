@@ -93,7 +93,7 @@ final class UpdateFlow {
     static let updatingDuration: Duration = .seconds(3)
     /// How often the flow looks again while it holds an update.
     static let tickInterval: Duration = .seconds(10)
-    static let lastSeenVersionKey = "update.lastSeenVersion"
+    nonisolated static let lastSeenVersionKey = "update.lastSeenVersion"
 
     /// `tickInterval` nil never looks again on its own: a test drives
     /// `reconsider` by hand. `sleep` is the wait before the relaunch.

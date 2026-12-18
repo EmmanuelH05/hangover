@@ -4,6 +4,7 @@ import SwiftUI
 /// Style D: the next event, large, with a countdown and a join button.
 struct NookCalendarHeroView: View {
     var nook: NookModel
+    @Environment(\.hangoverAccent) private var accent
     /// Opens the card's add-event form on a day.
     var onAdd: (Date) -> Void = { _ in }
 
@@ -87,12 +88,12 @@ struct NookCalendarHeroView: View {
                 } label: {
                     Text("Join")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(accent.textOnHighlight(V6Palette.ink))
                         .padding(.horizontal, 12)
                         .frame(height: 24)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color(red: 0.95, green: 0.93, blue: 0.87))
+                                .fill(accent.highlight(V6Palette.paper))
                         )
                 }
                 .buttonStyle(.plain)

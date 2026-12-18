@@ -99,9 +99,8 @@ private struct ConditionalDrawingGroup: ViewModifier {
 // MARK: - Main island view
 
 struct IslandPanelView: View {
-    private static let headerControlButtonSize: CGFloat = 22
+    private static let headerControlButtonSize = IslandOpenedHeaderRules.buttonSize
     private static let headerControlSpacing: CGFloat = 8
-    private static let headerTopPadding: CGFloat = 2
     private static let notchLaneSafetyInset: CGFloat = 12
     private static let minimumRightUsageLaneWidth: CGFloat = 58
     /// Scale of the closed island while it pops to draw attention.
@@ -161,7 +160,7 @@ struct IslandPanelView: View {
 
     private var targetOverlayScreen: NSScreen? {
         if let targetScreenID = model.overlayPlacementDiagnostics?.targetScreenID,
-           let screen = NSScreen.screens.first(where: { OverlayDisplayResolver.screenID(for: $0) == targetScreenID }) {
+           let screen = OverlayDisplayResolver.screen(withID: targetScreenID) {
             return screen
         }
 
@@ -339,21 +338,11 @@ struct IslandPanelView: View {
     /// preferences re-renders this automatically; UnifiedBars runs its own
     /// TimelineView internally for bar animation.
     private var closedPill: V6ClosedPill {
-        let layout = closedLayout
-        let physicalNotchWidth: CGFloat = targetOverlayScreen?.notchSize.width ?? 180
-        return V6ClosedPill(
-            mode: model.islandClosedPillMode,
-            label: layout == .external ? model.islandClosedLabelWithNook() : nil,
-            rightSlot: model.islandClosedRightSlotContent(),
-            layout: layout,
+        V6ClosedPill(
+            inputs: model.closedPillInputs(for: model.activeAppearanceProfile),
+            layout: closedLayout,
             height: closedNotchHeight,
-            physicalNotchWidth: layout == .macbook ? physicalNotchWidth : 0,
-            minWidth: 70,
-            activity: model.nookClosedActivity,
-            agentsNeedAttention: model.islandClosedMode == .waiting,
-            agentStatusTint: model.nookAgentStatusTint,
-            leftSlot: model.nookLeftSlotContent,
-            rightExtra: model.nookRightSlotContent,
+            notchWidth: targetOverlayScreen?.notchSize.width ?? 180,
             // The transitioning surface draws the one fill behind the pill,
             // and the pill freezes its animations while the opened island
             // covers it.
@@ -463,8 +452,11 @@ struct IslandPanelView: View {
     @ViewBuilder
     private func openedSurfaceContent(width openedWidth: CGFloat, layout: IslandOpenedLayout) -> some View {
         VStack(spacing: 0) {
-            openedHeaderContent
+            openedHeaderContent(bandHeight: layout.headerHeight)
                 .frame(height: layout.headerHeight)
+                // On a short band the buttons reach a few points into the
+                // page's top gap. Above the page, they keep every click.
+                .zIndex(1)
 
             openedContent
                 .frame(width: openedWidth)
@@ -489,8 +481,10 @@ struct IslandPanelView: View {
         (targetOverlayScreen ?? NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }))?.islandClosedHeight ?? 24
     }
 
+    /// The header's row for a band `bandHeight` tall. Either row is put in
+    /// the band by `islandOpenedHeaderPlacement`, a little under its middle.
     @ViewBuilder
-    private var openedHeaderContent: some View {
+    private func openedHeaderContent(bandHeight: CGFloat) -> some View {
         if usesNotchAwareOpenedHeader {
             GeometryReader { geometry in
                 let providers = openedUsageProviders
@@ -514,7 +508,7 @@ struct IslandPanelView: View {
                     .frame(width: metrics.rightLaneWidth, alignment: .trailing)
                 }
                 .padding(.horizontal, openedHeaderHorizontalPadding)
-                .padding(.top, Self.headerTopPadding)
+                .islandOpenedHeaderPlacement(bandHeight: geometry.size.height)
             }
         } else {
             HStack(spacing: 12) {
@@ -525,7 +519,7 @@ struct IslandPanelView: View {
             }
             .padding(.leading, openedHeaderHorizontalPadding)
             .padding(.trailing, openedHeaderHorizontalPadding)
-            .padding(.top, Self.headerTopPadding)
+            .islandOpenedHeaderPlacement(bandHeight: bandHeight)
         }
     }
 
@@ -538,7 +532,7 @@ struct IslandPanelView: View {
             if model.showsPageSwitch {
                 headerIconButton(
                     systemName: showsNookPage ? "terminal.fill" : "music.note.house.fill",
-                    tint: showsNookPage ? .white.opacity(0.62) : .mint.opacity(0.9),
+                    tint: showsNookPage ? .white.opacity(0.62) : IslandDesignPalette.Neutral.live.opacity(0.9),
                     accessibilityLabel: showsNookPage ? "Show agents" : "Show nook"
                 ) {
                     withMotion(Motion.pageSwitch) {
@@ -690,7 +684,7 @@ struct IslandPanelView: View {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(model.accentTint.highlight(Color.accentColor))
+                    .foregroundStyle(model.accentTint.highlight(V6Palette.paper))
                 Text(model.lang.t("island.hint.installHooks"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(0.85))
@@ -705,10 +699,10 @@ struct IslandPanelView: View {
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(model.accentTint.highlight(Color.accentColor).opacity(0.14))
+                    .fill(model.accentTint.highlight(V6Palette.paper).opacity(0.14))
                     .overlay(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(model.accentTint.highlight(Color.accentColor).opacity(0.35), lineWidth: 0.5)
+                            .stroke(model.accentTint.highlight(V6Palette.paper).opacity(0.35), lineWidth: 0.5)
                     )
             )
         }
@@ -1008,7 +1002,7 @@ struct IslandPanelView: View {
         return [
             SessionOverviewItem(id: "total", title: lang.t("island.sessionOverview.total"), compactTitle: "", count: sessions.count, tint: nil),
             SessionOverviewItem(id: "waiting", title: lang.t("island.sessionOverview.waiting"), compactTitle: lang.t("island.sessionOverview.waitingCompact"), count: waiting, tint: IslandDesignPalette.Status.waitingAggregate),
-            SessionOverviewItem(id: "running", title: lang.t("island.sessionOverview.running"), compactTitle: lang.t("island.sessionOverview.runningCompact"), count: running, tint: IslandDesignPalette.Status.running),
+            SessionOverviewItem(id: "running", title: lang.t("island.sessionOverview.running"), compactTitle: lang.t("island.sessionOverview.runningCompact"), count: running, tint: IslandDesignPalette.Neutral.rest),
             SessionOverviewItem(id: "done", title: lang.t("island.sessionOverview.done"), compactTitle: lang.t("island.sessionOverview.done"), count: done, tint: IslandDesignPalette.Status.completed),
             SessionOverviewItem(id: "idle", title: lang.t("island.sessionOverview.idle"), compactTitle: lang.t("island.sessionOverview.idle"), count: idle, tint: IslandDesignPalette.Status.idle),
         ].filter { $0.id == "total" || $0.count > 0 }
@@ -1676,7 +1670,7 @@ private struct IslandSessionRow: View {
                     Text(lang.t("subagents.title", subagents.count))
                         .font(.system(size: 10.5, weight: .medium))
                 }
-                .foregroundStyle(.cyan.opacity(0.8))
+                .foregroundStyle(IslandDesignPalette.Neutral.rest)
 
                 ForEach(subagents, id: \.agentID) { sub in
                     HStack(spacing: 6) {
@@ -1741,16 +1735,14 @@ private struct IslandSessionRow: View {
     }
 
     private var agentBadge: some View {
-        let tint = Color(hex: session.tool.brandColorHex) ?? V6Palette.paper
-        return Text(agentBadgeTitle)
+        Text(agentBadgeTitle)
             .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-            .foregroundStyle(tint.opacity(notificationChromeOpacity))
+            .foregroundStyle(IslandDesignPalette.Neutral.rest.opacity(notificationChromeOpacity))
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(tint.opacity(notificationBadgeFillOpacity), in: Capsule())
-            .overlay(Capsule().stroke(tint.opacity(notificationBadgeStrokeOpacity), lineWidth: 1))
+            .overlay(Capsule().stroke(IslandDesignPalette.Neutral.rest.opacity(notificationBadgeStrokeOpacity), lineWidth: 1))
     }
 
     private func sideBadge(_ title: String) -> some View {
@@ -1881,10 +1873,6 @@ private struct IslandSessionRow: View {
 
     private var notificationChromeOpacity: Double {
         presentation == .notification ? 0.82 : 1
-    }
-
-    private var notificationBadgeFillOpacity: Double {
-        presentation == .notification ? 0.08 : 0.13
     }
 
     private var notificationBadgeStrokeOpacity: Double {
@@ -2615,7 +2603,7 @@ private struct StructuredQuestionPromptView: View {
                     if isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(IslandDesignPalette.Status.completed)
+                            .foregroundStyle(IslandDesignPalette.Neutral.live)
                     }
                 }
                 .contentShape(Rectangle())

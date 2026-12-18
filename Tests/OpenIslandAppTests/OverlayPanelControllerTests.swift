@@ -36,11 +36,7 @@ struct OverlayPanelControllerTests {
     @Test
     func disconnectedDisplayPreferenceRemainsSelected() {
         let displayUUID = "7A4C9F42-40FD-4EB4-B189-27F55385629C"
-        let builtIn = OverlayDisplayOption(
-            id: "built-in",
-            title: "Built-in Display",
-            subtitle: "Built-in notch"
-        )
+        let builtIn = OverlayDisplayOption(id: "built-in", title: "Built-in Display")
 
         let result = OverlayDisplayPreferencePolicy.reconcile(
             availableOptions: [builtIn],
@@ -59,11 +55,7 @@ struct OverlayPanelControllerTests {
     @Test
     func reconnectedDisplayReplacesUnavailablePlaceholder() {
         let displayUUID = "7A4C9F42-40FD-4EB4-B189-27F55385629C"
-        let external = OverlayDisplayOption(
-            id: displayUUID,
-            title: "External Display",
-            subtitle: "Top-bar fallback"
-        )
+        let external = OverlayDisplayOption(id: displayUUID, title: "External Display")
 
         let result = OverlayDisplayPreferencePolicy.reconcile(
             availableOptions: [external],
@@ -177,6 +169,165 @@ struct OverlayPanelControllerTests {
         #expect(!OverlayPanelController.shouldActivatePanel(for: .notification))
         #expect(!OverlayPanelController.shouldActivatePanel(for: .boot))
         #expect(!OverlayPanelController.shouldActivatePanel(for: nil))
+    }
+
+    // MARK: - Pointer samples reach the coordinator
+
+    /// A model on the made-up displays A and B, side by side, with the
+    /// pointer on A. The display a point is on is read from the made-up
+    /// frames, which leaves the coordinator's own table out of these tests.
+    @MainActor
+    private func makeTwoDisplayModel(
+        selection: String,
+        displays: OverlayTestDisplays
+    ) -> (model: AppModel, controller: OverlayPanelController) {
+        let model = displays.makeModel()
+        // The test holds the model itself, and nothing holds it once the
+        // test ends.
+        displays.model = nil
+        let overlay = model.overlay
+        overlay.screenIDAtPoint = { point in
+            OverlayTestDisplays.frames.first { $0.value.contains(point) }?.key
+        }
+        overlay.overlayDisplaySelectionID = selection
+        let controller = overlay.overlayPanelController
+        controller.putsPanelOnScreen = false
+        controller.model = model
+        return (model, controller)
+    }
+
+    private static let pointOnB = OverlayTestDisplays.inside("B")
+
+    @MainActor
+    @Test
+    func aMoveSampleReachesTheCoordinator() {
+        let displays = OverlayTestDisplays()
+        let (model, controller) = makeTwoDisplayModel(
+            selection: OverlayDisplayOption.activeScreenID,
+            displays: displays
+        )
+        #expect(model.overlay.islandScreenID == "A")
+
+        controller.handleMouseMoved(Self.pointOnB)
+        displays.now += 0.5
+        model.overlay.dwellTimerFired()
+        #expect(model.overlay.islandScreenID == "B")
+    }
+
+    @MainActor
+    @Test
+    func aDragSampleReachesTheCoordinator() {
+        let displays = OverlayTestDisplays()
+        let (model, controller) = makeTwoDisplayModel(
+            selection: OverlayDisplayOption.activeScreenID,
+            displays: displays
+        )
+        #expect(model.overlay.islandScreenID == "A")
+
+        controller.handleMouseDragged(Self.pointOnB)
+        displays.now += 0.5
+        model.overlay.dwellTimerFired()
+        #expect(model.overlay.islandScreenID == "B")
+    }
+
+    @MainActor
+    @Test
+    func inAutomaticPointerSamplesChangeNothing() {
+        let displays = OverlayTestDisplays()
+        let (model, controller) = makeTwoDisplayModel(
+            selection: OverlayDisplayOption.automaticID,
+            displays: displays
+        )
+        controller.handleMouseMoved(Self.pointOnB)
+        controller.handleMouseDragged(Self.pointOnB)
+        displays.now += 0.5
+        model.overlay.dwellTimerFired()
+        #expect(model.overlay.islandScreenID == nil)
+    }
+
+    // MARK: - The hover reset on a new display
+
+    @Test
+    func aFirstFrameIsNotAMoveToAnotherDisplay() {
+        #expect(!OverlayPanelController.movedToAnotherDisplay(last: nil, new: "A"))
+    }
+
+    @Test
+    func aFrameOnTheSameDisplayIsNotAMove() {
+        #expect(!OverlayPanelController.movedToAnotherDisplay(last: "A", new: "A"))
+    }
+
+    @Test
+    func aFrameOnAnotherDisplayIsAMove() {
+        #expect(OverlayPanelController.movedToAnotherDisplay(last: "A", new: "B"))
+    }
+
+    // MARK: - A press reaches the coordinator
+
+    private static func pillCenter(_ id: String) -> NSPoint {
+        let frame = id == "A"
+            ? CGRect(x: 0, y: 0, width: 1000, height: 800)
+            : CGRect(x: 1000, y: 0, width: 1000, height: 800)
+        return NSPoint(x: frame.midX, y: frame.maxY - 19)
+    }
+
+    @MainActor
+    @Test
+    func aPressOnTheOtherPillWhileClosedMovesTheIslandThere() {
+        let displays = OverlayTestDisplays()
+        let (model, controller) = makeTwoDisplayModel(
+            selection: OverlayDisplayOption.everyScreenID,
+            displays: displays
+        )
+        #expect(model.overlay.islandScreenID == "A")
+        #expect(model.notchStatus == .closed)
+
+        controller.handleMouseDown(Self.pillCenter("B"), isLocalEvent: true)
+
+        #expect(model.overlay.islandScreenID == "B")
+    }
+
+    @MainActor
+    @Test
+    func aPressOnTheOtherPillWhileOpenClosesThenOpensThere() {
+        let displays = OverlayTestDisplays()
+        let (model, controller) = makeTwoDisplayModel(
+            selection: OverlayDisplayOption.everyScreenID,
+            displays: displays
+        )
+        model.notchOpen(reason: .click)
+        #expect(model.notchStatus == .opened)
+
+        controller.handleMouseDown(Self.pillCenter("B"), isLocalEvent: true)
+        #expect(model.notchStatus == .closed)
+
+        model.overlay.closingPresentationDidClear()
+        #expect(model.overlay.islandScreenID == "B")
+        #expect(model.notchStatus == .opened)
+    }
+
+    @MainActor
+    @Test
+    func aPressOnTheOtherPillWhileTheTourHoldsTheIslandChangesNothing() {
+        let displays = OverlayTestDisplays()
+        let (model, controller) = makeTwoDisplayModel(
+            selection: OverlayDisplayOption.everyScreenID,
+            displays: displays
+        )
+        model.notchOpen(reason: .click)
+        model.setTourHoldsIslandOpen(true)
+
+        controller.handleMouseDown(Self.pillCenter("B"), isLocalEvent: true)
+        #expect(model.notchStatus == .opened)
+        #expect(model.overlay.islandScreenID == "A")
+
+        // A close much later must not jump to B.
+        displays.now += 60
+        model.setTourHoldsIslandOpen(false)
+        model.notchClose()
+        model.overlay.closingPresentationDidClear()
+        #expect(model.overlay.islandScreenID == "A")
+        #expect(model.notchStatus == .closed)
     }
 
     // MARK: - islandClosedHeight

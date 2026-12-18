@@ -48,11 +48,13 @@ enum OnboardingBeatLoop {
         return max(0, hits - 1) % hues.count
     }
 
-    /// The four colors a hit takes in turn, the tour's own.
+    /// The four colors a hit takes in turn. The blue and the green live
+    /// here: the tour's own working and finished colors are white, and
+    /// two white hits in four would read as a light that stopped working.
     static let hues: [Color] = [
         OnboardingStyle.album,
-        OnboardingStyle.working,
-        OnboardingStyle.finished,
+        Color(red: 110 / 255, green: 167 / 255, blue: 255 / 255),
+        Color(red: 111 / 255, green: 185 / 255, blue: 130 / 255),
         OnboardingStyle.waiting,
     ]
 }

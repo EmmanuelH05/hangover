@@ -105,9 +105,10 @@ struct NookPomodoroState: Equatable, Sendable {
 enum NookPomodoroLook {
     /// Numbered circle symbols stop at fifty.
     private static let highestNumberedSymbol = 50
-    static let workTint = Color.orange
-    static let breakTint = Color(red: 111 / 255, green: 185 / 255, blue: 130 / 255)
-    static let longBreakTint = Color(red: 110 / 255, green: 167 / 255, blue: 255 / 255)
+    /// Every round is the same neutral color. Rounds differ by symbol and
+    /// words only. The closed island draws a plain countdown's symbol in it
+    /// too.
+    static let roundTint = IslandDesignPalette.Neutral.live
 
     /// The closed island has room for the time and one symbol: a work
     /// round shows its number in a circle and a break shows a cup. A plain
@@ -120,18 +121,10 @@ enum NookPomodoroLook {
         }
     }
 
-    /// A round's color, or `plain` for a countdown that is no pomodoro. The
-    /// accent color may take a plain countdown and never a round (D62).
+    /// The round's color for a pomodoro, and `plain` for a countdown that is
+    /// no pomodoro.
     static func tint(for state: NookPomodoroState?, plain: Color) -> Color {
-        state == nil ? plain : tint(for: state)
-    }
-
-    static func tint(for state: NookPomodoroState?) -> Color {
-        switch state?.phase {
-        case nil, .work: workTint
-        case .shortBreak: breakTint
-        case .longBreak: longBreakTint
-        }
+        state == nil ? plain : roundTint
     }
 
     /// "Focus 2/4", "Break" or "Long break". Short, because the closed

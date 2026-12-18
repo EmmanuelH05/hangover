@@ -139,7 +139,7 @@ struct NookRingLightTintRow: View {
                             .overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1))
                             .padding(3)
                             .overlay(
-                                Circle().strokeBorder(accent.highlight(Color.accentColor).opacity(tint == selected ? 1 : 0), lineWidth: 2)
+                                Circle().strokeBorder(accent.highlight(V6Palette.paper).opacity(tint == selected ? 1 : 0), lineWidth: 2)
                             )
                             .contentShape(Circle())
                     }

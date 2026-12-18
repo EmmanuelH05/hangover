@@ -155,12 +155,13 @@ struct PreviewNookPanel: View {
                 Image(systemName: symbol)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.62))
-                    .frame(width: 22, height: 22)
+                    .frame(width: IslandOpenedHeaderRules.buttonSize, height: IslandOpenedHeaderRules.buttonSize)
                     .background(.white.opacity(0.08), in: Circle())
             }
         }
         .padding(.horizontal, metrics.headerInset)
-        .frame(height: Self.headHeight)
+        // The island's own placement: a little under the middle of the band.
+        .islandOpenedHeaderPlacement(bandHeight: Self.headHeight)
     }
 
     @ViewBuilder
@@ -443,42 +444,63 @@ struct NookSampleCard: View {
 
     // MARK: File tray
 
+    /// The tray's sample files in the island's own tile sizes and gap
+    /// (`NookTrayTileMetrics`, `NookTrayRowLayout`), which keeps this
+    /// picture in step with the real card. A row fills by width and ends in
+    /// a "+N" square when the sample does not fit, the real card's rule.
     private var tray: some View {
         VStack(alignment: .leading, spacing: 6) {
             NookCardHeader(title: "File tray", systemImage: "tray.full", trailing: "\(NookSampleContent.files.count)")
             switch size {
-            case .small:
-                HStack(spacing: 6) {
-                    ForEach(NookSampleContent.files.prefix(3)) { file in
-                        fileIcon(file, side: 36)
-                    }
-                    Text("+\(NookSampleContent.files.count - 3)")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .frame(width: 36, height: 36)
-                    Spacer(minLength: 0)
+            case .small: trayRow(.compact, isCentered: true)
+            case .medium: trayRow(.regular, isCentered: false)
+            case .large: trayGrid
+            }
+        }
+    }
+
+    /// One row, the small and the medium card's: as many files as the width
+    /// holds, the last slot a "+N" square when there are more.
+    private func trayRow(_ metrics: NookTrayTileMetrics, isCentered: Bool) -> some View {
+        GeometryReader { proxy in
+            let files = NookSampleContent.files
+            let slots = NookTrayRowLayout.slots(width: proxy.size.width, tileWidth: metrics.width)
+            let shown = NookTrayRowLayout.shown(count: files.count, slots: slots)
+            HStack(alignment: .top, spacing: NookTrayRowLayout.spacing) {
+                ForEach(files.prefix(shown)) { file in
+                    fileTile(file, metrics)
                 }
-                .frame(maxHeight: .infinity)
-            case .medium:
-                HStack(alignment: .top, spacing: 6) {
-                    ForEach(NookSampleContent.files.prefix(6)) { file in
-                        fileTile(file)
-                    }
-                    Spacer(minLength: 0)
+                if shown < files.count {
+                    moreTile(files.count - shown, metrics)
                 }
-            case .large:
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top, spacing: 6) {
-                        ForEach(NookSampleContent.files.prefix(6)) { file in fileTile(file) }
-                        Spacer(minLength: 0)
-                    }
-                    HStack(alignment: .top, spacing: 6) {
-                        ForEach(NookSampleContent.files.dropFirst(6)) { file in fileTile(file) }
+                Spacer(minLength: 0)
+            }
+            .frame(maxHeight: .infinity, alignment: isCentered ? .center : .top)
+        }
+    }
+
+    /// Two rows, the large card's: the columns share the width and each
+    /// tile is as wide as its column.
+    private var trayGrid: some View {
+        GeometryReader { proxy in
+            let files = NookSampleContent.files
+            let layout = NookTrayGridLayout.self
+            let columns = layout.columns(forWidth: proxy.size.width)
+            let metrics = layout.tileMetrics(forWidth: proxy.size.width, columns: columns)
+            let shown = layout.shown(count: files.count, columns: columns)
+            VStack(alignment: .leading, spacing: layout.rowSpacing) {
+                ForEach(0..<layout.rowCount, id: \.self) { row in
+                    HStack(alignment: .top, spacing: NookTrayRowLayout.spacing) {
+                        ForEach(files.prefix(shown).dropFirst(row * columns).prefix(columns)) { file in
+                            fileTile(file, metrics)
+                        }
+                        if row == layout.rowCount - 1, shown < files.count {
+                            moreTile(files.count - shown, metrics)
+                        }
                         Spacer(minLength: 0)
                     }
                 }
             }
-            Spacer(minLength: 0)
         }
     }
 
@@ -490,16 +512,31 @@ struct NookSampleCard: View {
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.white.opacity(0.08)))
     }
 
-    private func fileTile(_ file: NookSampleContent.File) -> some View {
-        VStack(spacing: 3) {
-            fileIcon(file, side: 30)
-            Text(file.name)
-                .font(.system(size: 10))
-                .foregroundStyle(.white.opacity(0.55))
-                .lineLimit(1)
-                .truncationMode(.middle)
+    /// One file at the real tile's sizes: its square, and its name under it
+    /// on the cards that show names.
+    private func fileTile(_ file: NookSampleContent.File, _ metrics: NookTrayTileMetrics) -> some View {
+        VStack(spacing: metrics.gap) {
+            fileIcon(file, side: metrics.icon)
+            if let nameSize = metrics.nameSize {
+                Text(file.name)
+                    .font(.system(size: nameSize))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
         }
-        .frame(width: 60)
+        .frame(width: metrics.width)
+    }
+
+    /// The real card's own "+N" square, with its caption on the cards that
+    /// show names.
+    private func moreTile(_ count: Int, _ metrics: NookTrayTileMetrics) -> some View {
+        NookTrayMoreTileFace(
+            count: count,
+            side: metrics.icon,
+            caption: metrics.nameSize != nil ? LanguageManager.shared.t("nook.tray.more") : nil
+        )
+        .frame(width: metrics.width)
     }
 
     // MARK: Focus timer
@@ -718,12 +755,12 @@ private struct NookSampleCalendar: View {
                 }
                 Text("Join")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(accent.textOnHighlight(V6Palette.ink))
                     .padding(.horizontal, 12)
                     .frame(height: 24)
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color(red: 0.95, green: 0.93, blue: 0.87))
+                            .fill(accent.highlight(V6Palette.paper))
                     )
             }
             eventRows([NookSampleContent.events[1]], spacing: 0)
@@ -747,7 +784,7 @@ private struct NookSampleCalendar: View {
                             .offset(x: width * block.start)
                     }
                     Rectangle()
-                        .fill(Color.orange)
+                        .fill(accent.highlight(V6Palette.paper))
                         .frame(width: 1.5)
                         .offset(x: width * 0.16)
                 }
@@ -848,9 +885,9 @@ private struct NookSampleCalendar: View {
         return VStack(spacing: 1) {
             Text(isInMonth ? "\(number)" : "")
                 .font(.system(size: 11, weight: isToday ? .bold : .medium))
-                .foregroundStyle(isToday ? accent.textOnHighlight(.black) : .white.opacity(0.8))
+                .foregroundStyle(isToday ? accent.textOnHighlight(V6Palette.ink) : .white.opacity(0.8))
                 .frame(width: 20, height: 20)
-                .background(Circle().fill(isToday ? accent.highlight(.orange) : .clear))
+                .background(Circle().fill(isToday ? accent.highlight(V6Palette.paper) : .clear))
             Circle()
                 .fill(Color.white.opacity(isInMonth && marked.contains(number) && !isToday ? 0.5 : 0))
                 .frame(width: 3, height: 3)

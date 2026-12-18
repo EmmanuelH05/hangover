@@ -299,6 +299,7 @@ enum NookMirrorLayout {
 /// where it stays until it is turned off.
 struct NookMirrorCard: View {
     var nook: NookModel
+    @Environment(\.hangoverAccent) private var accent
 
     static let height: CGFloat = 90
 
@@ -389,7 +390,7 @@ struct NookMirrorCard: View {
     private func cameraIcon(_ isOn: Bool, size: CGFloat) -> some View {
         Image(systemName: isOn ? "camera.fill" : "camera")
             .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(isOn ? Color.green : Color.white.opacity(0.6))
+            .foregroundStyle(isOn ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.6))
             .contentTransition(.symbolEffect(.replace))
     }
 
@@ -397,10 +398,10 @@ struct NookMirrorCard: View {
     private func switchLabel(_ isOn: Bool) -> some View {
         Text(isOn ? "Turn off" : "Turn on")
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.85))
+            .foregroundStyle(isOn ? accent.textOnHighlight(V6Palette.ink) : Color.white.opacity(0.85))
             .padding(.horizontal, 12)
             .frame(height: 24)
-            .background(Capsule().fill(isOn ? Color.green.opacity(0.25) : Color.white.opacity(0.1)))
+            .background(Capsule().fill(isOn ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.1)))
             .fixedSize()
     }
 }
@@ -415,6 +416,7 @@ struct NookMirrorView: View {
     private static let cornerRadius: CGFloat = 12
     private static let closeHitArea: CGFloat = 22
 
+    @Environment(\.hangoverAccent) private var accent
     private var controller: NookMirrorController { .shared }
 
     var body: some View {
@@ -483,7 +485,7 @@ struct NookMirrorView: View {
         } label: {
             Image(systemName: isOn ? "lightbulb.fill" : "lightbulb")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(isOn ? Color.yellow : Color.white.opacity(0.9))
+                .foregroundStyle(isOn ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.9))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: Self.closeHitArea, height: Self.closeHitArea)
                 .background(Circle().fill(Color.black.opacity(0.55)))

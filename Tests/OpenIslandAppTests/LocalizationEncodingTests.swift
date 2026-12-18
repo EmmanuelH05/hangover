@@ -36,8 +36,13 @@ import Testing
     @Test func theChineseFilesHoldNoAccentedLatinLetters() throws {
         // Chinese text encoded twice turns into runs of letters such as the
         // ones from U+00C0 to U+00FF. Neither Chinese file has a use for them.
+        // The one sign in that block the files do use is the multiplication
+        // sign, U+00D7, in a display's size ("1512 × 982"). It is no letter,
+        // and no Chinese character encoded twice produces it: their lead
+        // bytes run from E3 to E9.
         for language in ["zh-Hans", "zh-Hant"] {
-            let found = Self.lines(of: try Self.text(of: language), holding: 0xC0...0xFF)
+            let text = try Self.text(of: language)
+            let found = Self.lines(of: text, holding: 0xC0...0xD6) + Self.lines(of: text, holding: 0xD8...0xFF)
             #expect(found.isEmpty, "\(language): lines \(found) look encoded twice")
         }
     }

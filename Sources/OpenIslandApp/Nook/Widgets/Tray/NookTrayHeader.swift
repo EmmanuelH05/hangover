@@ -137,10 +137,10 @@ struct NookTrayConvertChip: View {
                 }
             }
             .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(isPicking ? accent.textOnHighlight(.black) : Color.white.opacity(0.55))
+            .foregroundStyle(isPicking ? accent.textOnHighlight(V6Palette.ink) : Color.white.opacity(0.55))
             .padding(.horizontal, 7)
             .frame(height: Self.height)
-            .background(Capsule().fill(isPicking ? accent.highlight(.orange) : Color.clear))
+            .background(Capsule().fill(isPicking ? accent.highlight(V6Palette.paper) : Color.clear))
             .overlay(Capsule().strokeBorder(Color.white.opacity(isPicking ? 0 : 0.22), lineWidth: 0.5))
             .contentShape(Capsule())
         }

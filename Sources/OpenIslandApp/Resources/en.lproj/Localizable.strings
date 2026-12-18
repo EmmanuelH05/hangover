@@ -17,7 +17,6 @@
 
 /* Settings - General */
 "settings.general.launchAtLogin" = "Launch at Login";
-"settings.general.monitor" = "Monitor";
 "settings.general.automatic" = "Automatic";
 "settings.general.behavior" = "Behavior";
 "settings.general.hideFullscreen" = "Hide in fullscreen";
@@ -144,10 +143,18 @@
 
 /* Settings - Display */
 "settings.display.monitor" = "Monitor";
-"settings.display.position" = "Display Position";
 "settings.display.diagnostics" = "Diagnostics";
 "settings.display.currentScreen" = "Current Screen";
 "settings.display.layoutMode" = "Layout Mode";
+"settings.display.everyScreen" = "Every screen";
+"settings.display.everyScreen.note" = "An island on each display.";
+"settings.display.activeScreen" = "The screen you're using";
+"settings.display.activeScreen.note" = "The island moves to the display your pointer is on.";
+"settings.display.automatic.note" = "The MacBook notch, or the main display when the lid is closed.";
+"settings.display.row.notch" = "Has a notch · %d × %d";
+"settings.display.row.noNotch" = "No notch · %d × %d";
+"settings.display.row.unplugged" = "Not connected. The island uses Automatic until it's back.";
+"settings.display.displayCount" = "%d displays";
 
 /* Settings - Sound */
 "settings.sound.notifications" = "Notification Sounds";
@@ -366,7 +373,7 @@
 "settings.appearance.nook.reclaim.title" = "Agents take the right side back";
 "settings.appearance.nook.reclaim.note" = "When an agent needs an answer, its badge replaces the GIF until you respond.";
 "settings.appearance.nook.dot.title" = "Agent status dot on the album art";
-"settings.appearance.nook.dot.note" = "Blue while agents run, orange while one waits for you.";
+"settings.appearance.nook.dot.note" = "White while agents run, orange while one waits for you.";
 "settings.appearance.nook.track.title" = "Track title in the center label";
 "settings.appearance.nook.track.note" = "Shows the song instead of the agent label. A waiting agent still takes the label.";
 "settings.appearance.nook.notices.title" = "Timer and notices";
@@ -430,7 +437,7 @@
 "nook.timer.pomodoro.settings.rounds" = "Rounds before a long break: %d";
 "nook.timer.pomodoro.settings.note" = "Start a pomodoro from the timer card. Rounds follow one another until you stop it. Agent completion cards come through during breaks.";
 "settings.appearance.nook.halo.title" = "05 · Status glow";
-"settings.appearance.nook.halo.note" = "A soft glow around the closed island. With the default colors it is orange when an agent needs approval, yellow for a question, a green flash when one finishes, faint blue while agents work, and the notice's own color for timers, charging and events. Pick a theme or your own colors below.";
+"settings.appearance.nook.halo.note" = "A soft glow around the closed island. With the default colors it is orange when an agent needs approval, yellow for a question, white while agents work, when one finishes, and for timers and charging, and the calendar's color for events. Pick a theme or your own colors below.";
 "settings.appearance.nook.halo.off" = "Off";
 "settings.appearance.nook.halo.subtle" = "Subtle";
 "settings.appearance.nook.halo.vivid" = "Vivid";
@@ -1258,14 +1265,14 @@
 "settings.appearance.stage.moment.openNook" = "nook page";
 "settings.appearance.stage.caption.idle" = "Nothing needs you. The island rests at the top of the screen.";
 "settings.appearance.stage.caption.working" = "An agent starts working, and the bars start to move.";
-"settings.appearance.stage.caption.working.glow" = "A faint blue glow shows that work is under way.";
+"settings.appearance.stage.caption.working.glow" = "A faint glow shows that work is under way.";
 "settings.appearance.stage.caption.working.noGlow" = "This setup has no glow.";
 "settings.appearance.stage.caption.approval" = "An agent stops and waits for your approval.";
 "settings.appearance.stage.caption.approval.noGlow" = "The island marks it as waiting. This setup has no glow.";
 "settings.appearance.stage.caption.approval.subtle" = "A soft orange glow breathes until you answer.";
 "settings.appearance.stage.caption.approval.vivid" = "A vivid orange glow breathes until you answer.";
 "settings.appearance.stage.caption.finished" = "The agent finishes.";
-"settings.appearance.stage.caption.finished.flash" = "The glow flashes green once.";
+"settings.appearance.stage.caption.finished.flash" = "The glow flashes once.";
 "settings.appearance.stage.caption.finished.noFlash" = "Nothing flashes in this setup.";
 "settings.appearance.stage.caption.music" = "Music starts while an agent works.";
 "settings.appearance.stage.caption.music.off" = "This setup keeps music out of the closed island.";
@@ -1605,7 +1612,7 @@
 "settings.appearance.nook.leftSlot.note.nookOnly" = "What shows on the left of the closed island. Music, a timer or a notice still takes it over.";
 "settings.appearance.nook.halo.note.nookOnly" = "A soft glow around the closed island. It takes the album's color while music plays, and the notice's own color for timers, charging and events. Pick a theme or your own colors below.";
 "settings.appearance.accent.title" = "06 · Accent color";
-"settings.appearance.accent.note" = "The color of what is picked, checked or switched on: selection rings and ticks, the scrub bar, today in the calendar and the main buttons. One choice for every display. Classic keeps the look Hangover came with. System follows the accent color in macOS System Settings.";
+"settings.appearance.accent.note" = "The color of what is picked, checked or switched on: selection rings and ticks, the scrub bar, today in the calendar and the main buttons. One choice for every display. Classic is paper. System follows the accent color in macOS System Settings.";
 "settings.appearance.accent.choice.classic" = "Classic";
 "settings.appearance.accent.choice.system" = "System";
 "settings.appearance.accent.choice.blue" = "Blue";
@@ -1783,7 +1790,7 @@
 "onboarding.more.phone.note" = "It starts off. It talks to your own devices over your local network, and that traffic is not encrypted.";
 "onboarding.more.screens.title" = "Pick the screen it lives on";
 "onboarding.more.screens.text" = "Hangover chooses a screen for you. With more than one, you can pin it to the one you want. Each display keeps its own layout.";
-"onboarding.more.screens.where" = "Settings, General tab, Monitor";
+"onboarding.more.screens.where" = "Settings, Display tab, Monitor";
 "onboarding.more.sounds.title" = "Sounds, and one switch to silence them";
 "onboarding.more.sounds.text" = "Hangover plays a sound when a timer ends and for other alerts. The Mute switch silences them all.";
 "onboarding.more.sounds.where" = "Settings, Sound tab, Mute";

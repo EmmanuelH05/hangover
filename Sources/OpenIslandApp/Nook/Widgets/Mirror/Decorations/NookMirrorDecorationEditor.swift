@@ -168,6 +168,7 @@ private struct NookMirrorStickerHandles: View {
 /// The mirror's corner button that opens the decoration picker.
 struct NookMirrorDecorationButton: View {
     var nook: NookModel
+    @Environment(\.hangoverAccent) private var accent
 
     /// The same round chip as the bulb and the close button beside it.
     private static let hitArea: CGFloat = 22
@@ -194,7 +195,7 @@ struct NookMirrorDecorationButton: View {
         } label: {
             Image(systemName: "sparkles")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(isOn ? Color.pink : Color.white.opacity(0.9))
+                .foregroundStyle(isOn ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.9))
                 .frame(width: Self.hitArea, height: Self.hitArea)
                 .background(Circle().fill(Color.black.opacity(0.55)))
                 .contentShape(Circle())

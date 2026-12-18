@@ -139,7 +139,7 @@ struct NookEventEditor: View {
                 HStack(spacing: 4) {
                     Image(systemName: form.isAllDay ? "checkmark.square.fill" : "square")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(form.isAllDay ? accent.highlight(.orange) : Color.white.opacity(0.5))
+                        .foregroundStyle(form.isAllDay ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.5))
                     Text("All day")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.white.opacity(0.8))
@@ -261,10 +261,10 @@ struct NookEventEditor: View {
             Button("Save") { save() }
                 .buttonStyle(.plain)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(form.canSave ? accent.textOnHighlight(.black) : Color.white.opacity(0.35))
+                .foregroundStyle(form.canSave ? accent.textOnHighlight(V6Palette.ink) : Color.white.opacity(0.35))
                 .padding(.horizontal, 14)
                 .frame(height: Self.rowHeight)
-                .background(Capsule().fill(form.canSave ? accent.highlight(.white).opacity(0.9) : Color.white.opacity(0.08)))
+                .background(Capsule().fill(form.canSave ? accent.highlight(V6Palette.paper).opacity(0.9) : Color.white.opacity(0.08)))
                 .contentShape(Capsule())
                 .disabled(!form.canSave)
         }
@@ -401,7 +401,7 @@ private extension View {
 }
 
 /// A small month for picking a day. The picked day is filled white. Today is
-/// the Nook's orange, or sits on a circle of the accent when one is set.
+/// paper on Default, or sits on a circle of the accent when one is set.
 struct NookMiniMonth: View {
     @Binding var visibleMonth: Date
     let picked: Date
@@ -460,7 +460,7 @@ struct NookMiniMonth: View {
         let inMonth = calendar.isDate(date, equalTo: visibleMonth, toGranularity: .month)
         // With an accent set, today is a fill and the picked day stays white.
         let todayFill = isToday ? accent.pickedFill : nil
-        let ownText = isPicked ? Color.black : (isToday ? Color.orange : Color.white.opacity(0.85))
+        let ownText = isPicked ? Color.black : (isToday ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.85))
         return Button {
             onPick(date)
             if !inMonth { visibleMonth = date }

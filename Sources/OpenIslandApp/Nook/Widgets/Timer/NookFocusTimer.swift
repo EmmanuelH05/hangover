@@ -204,7 +204,7 @@ final class NookFocusTimer {
         nook?.showTransient(
             symbol: NookPomodoroLook.symbol(for: next),
             text: NookPomodoroLook.label(for: next, rounds: pomodoroPlan.rounds),
-            tint: NookPomodoroLook.tint(for: next),
+            tint: NookPomodoroLook.roundTint,
             duration: .seconds(6)
         )
     }
@@ -219,7 +219,7 @@ final class NookFocusTimer {
         oneOffTotal = nil
         remaining = preset
         if soundEnabled { nook?.playSound("Glass") }
-        nook?.showTransient(symbol: "timer", text: "Timer done", tint: .orange, duration: .seconds(6))
+        nook?.showTransient(symbol: "timer", text: "Timer done", tint: .white, duration: .seconds(6))
     }
 
     static func format(_ interval: TimeInterval) -> String {

@@ -54,9 +54,71 @@ final class OverlayUICoordinator {
                 return
             }
             persistOverlayDisplayPreference()
+            refreshDisplayTable()
+            resetActiveDisplay()
+            seedActiveDisplay()
             refreshOverlayPlacementNow()
+            syncMirrorPanels()
         }
     }
+
+    /// The display the island is on in the two pointer modes (the tracker's
+    /// active id). Nil in the other modes, and until the first sample.
+    private(set) var islandScreenID: String?
+
+    /// The small pills on the displays the island is not on.
+    @ObservationIgnored
+    let mirrorPanels = IslandMirrorPanelController()
+
+    var displayMode: OverlayDisplayMode {
+        OverlayDisplayMode(selectionID: overlayDisplaySelectionID)
+    }
+
+    /// Test seam: the clock the half second is counted on.
+    @ObservationIgnored
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+
+    /// Test seam: the display a point is on. The default reads the cached
+    /// table only, since the pointer monitors fire up to twenty times a second.
+    @ObservationIgnored
+    var screenIDAtPoint: (NSPoint) -> String? = { _ in nil }
+
+    /// Test seam: the ids of the connected displays.
+    @ObservationIgnored
+    var connectedScreenIDs: () -> [String] = { OverlayDisplayResolver.connectedScreenIDs() }
+
+    /// Test seam: the frame of a connected display, used to fill the table.
+    @ObservationIgnored
+    var screenFrame: (String) -> CGRect? = { id in
+        OverlayDisplayResolver.screen(withID: id)?.frame
+    }
+
+    /// Test seam: the pills to draw for these display ids.
+    @ObservationIgnored
+    var mirrorScreens: ([String]) -> [IslandMirrorScreen] = { ids in
+        NSScreen.screens
+            .filter { ids.contains(OverlayDisplayResolver.screenID(for: $0)) }
+            .map { IslandMirrorScreen(screen: $0) }
+    }
+
+    /// The connected displays, id and frame, refreshed when the set or the
+    /// choice changes. The pointer path reads this and nothing else.
+    @ObservationIgnored
+    private var displayTable: [(id: String, frame: CGRect)] = []
+
+    @ObservationIgnored
+    private var activeDisplay = IslandActiveDisplay()
+
+    @ObservationIgnored
+    private var dwellWorkItem: DispatchWorkItem?
+
+    /// True while a half second wait is armed. Tests read it.
+    var hasPendingDwell: Bool { dwellWorkItem != nil }
+
+    /// The display of a pill pressed while the island was open. The island
+    /// opens there once the fade ends and the move is made.
+    @ObservationIgnored
+    private var pressedMirrorID: String?
 
     @ObservationIgnored
     weak var appModel: AppModel?
@@ -146,10 +208,13 @@ final class OverlayUICoordinator {
         pointerLocationProvider?() ?? NSEvent.mouseLocation
     }
 
-    private var preferredOverlayScreenID: String? {
-        overlayDisplaySelectionID == OverlayDisplayOption.automaticID
-            ? nil
-            : overlayDisplaySelectionID
+    /// The display the window is asked to sit on. Internal because tests read it.
+    var preferredOverlayScreenID: String? {
+        switch displayMode {
+        case .automatic: nil
+        case .display(let id): id
+        case .everyScreen, .activeScreen: islandScreenID
+        }
     }
 
     // MARK: - Initialization
@@ -160,6 +225,9 @@ final class OverlayUICoordinator {
     init() {
         overlayPanelController.onDeferredFrameChange = { [weak self] in
             self?.refreshPlacementDiagnostics()
+        }
+        screenIDAtPoint = { [weak self] point in
+            self?.displayTable.first { NSMouseInRect(point, $0.frame, false) }?.id
         }
     }
 
@@ -219,6 +287,9 @@ final class OverlayUICoordinator {
     }
 
     func notchOpen(reason: NotchOpenReason, surface: IslandSurface = .sessionList()) {
+        // A pill pressed earlier no longer waits: the island opens for
+        // another reason.
+        pressedMirrorID = nil
         // A card has news to bring (D46). Opening by hover or click leaves
         // the swipe's hidden state alone.
         if IslandPointerRules.openingBringsBackHiddenContent(reason: reason) {
@@ -314,7 +385,22 @@ final class OverlayUICoordinator {
                   self.notchStatus != .opened else {
                 return
             }
-            self.closingPresentation = nil
+            self.closingPresentationDidClear()
+        }
+    }
+
+    /// The fade is over: the snapshot goes, and a move that waited for the
+    /// close may happen now.
+    func closingPresentationDidClear() {
+        closingPresentation = nil
+        // A pill pressed while the island was open is answered here and
+        // nowhere else: a later move to that display must not open it.
+        let pressed = pressedMirrorID
+        pressedMirrorID = nil
+        let step = activeDisplay.islandClosed(at: uptime())
+        apply(step)
+        if case .move(let id) = step, id == pressed {
+            notchOpen(reason: .click)
         }
     }
 
@@ -441,6 +527,7 @@ final class OverlayUICoordinator {
     // MARK: - Display configuration
 
     func refreshOverlayDisplayConfiguration() {
+        refreshDisplayTable()
         let reconciliation = OverlayDisplayPreferencePolicy.reconcile(
             availableOptions: overlayPanelController.availableDisplayOptions(),
             selectionID: overlayDisplaySelectionID,
@@ -451,7 +538,137 @@ final class OverlayUICoordinator {
         overlayDisplayOptions = reconciliation.displayOptions
         persistOverlayDisplayPreference()
 
+        if displayMode.followsPointer, displayTable.count > 1 {
+            if activeDisplay.activeID == nil {
+                seedActiveDisplay()
+            } else {
+                apply(activeDisplay.screensChanged(
+                    connected: displayTable.map(\.id),
+                    pointerOn: screenIDAtPoint(currentPointerLocation)
+                ))
+            }
+        } else {
+            resetActiveDisplay()
+        }
         refreshOverlayPlacementNow()
+        syncMirrorPanels()
+    }
+
+    // MARK: - The display you're using
+
+    /// A pointer sample from the panel controller's monitors (M13, M14, M18).
+    func notePointer(at location: NSPoint) {
+        guard displayMode.followsPointer, displayTable.count > 1 else { return }
+        let open = islandIsOpenForDisplayRule
+        if displayMode.showsPillOnEveryScreen, !open,
+           let mirrorID = mirrorPanels.screenID(at: location) {
+            apply(activeDisplay.activate(mirrorID, at: uptime(), islandIsOpen: false))
+            return
+        }
+        guard let id = screenIDAtPoint(location) else { return }
+        apply(activeDisplay.pointerMoved(onto: id, at: uptime(), islandIsOpen: open))
+    }
+
+    /// A press on another display's pill (M15). Closed, that display becomes
+    /// the island's at once. Open, the island closes and opens there.
+    func notePress(at location: NSPoint) {
+        guard displayMode.showsPillOnEveryScreen, displayTable.count > 1,
+              let mirrorID = mirrorPanels.screenID(at: location) else { return }
+        if islandIsOpenForDisplayRule {
+            // The press is a click outside the open island, and the island's
+            // own click rules answer it right after this: they close it, or
+            // they keep it open (the tour's hold, an open picker, a decision
+            // that is pending). This only remembers where to go.
+            apply(activeDisplay.activate(mirrorID, at: uptime(), islandIsOpen: true))
+            pressedMirrorID = mirrorID
+        } else {
+            apply(activeDisplay.activate(mirrorID, at: uptime(), islandIsOpen: false))
+        }
+    }
+
+    /// The island's click rules have answered the press `notePress` saw. An
+    /// island they kept open forgets the press and the display it named:
+    /// without this it would jump there the next time it closed.
+    func pressSettled() {
+        guard pressedMirrorID != nil, notchStatus == .opened else { return }
+        pressedMirrorID = nil
+        activeDisplay.forgetCandidate()
+    }
+
+    /// The timer armed for a `.wait`: the pointer rested on another display.
+    func dwellTimerFired() {
+        dwellWorkItem = nil
+        apply(activeDisplay.timerFired(at: uptime(), islandIsOpen: islandIsOpenForDisplayRule))
+    }
+
+    private var islandIsOpenForDisplayRule: Bool {
+        notchStatus == .opened || closingPresentation != nil
+    }
+
+    private func apply(_ step: IslandActiveDisplay.Step) {
+        switch step {
+        case .stay:
+            // With no display waiting any more (the pointer went home), a
+            // timer armed for one has nothing left to do.
+            if activeDisplay.candidateID == nil {
+                dwellWorkItem?.cancel()
+                dwellWorkItem = nil
+            }
+        case .wait(let until):
+            armDwellTimer(until: until)
+        case .move(let id):
+            moveIsland(to: id)
+        }
+    }
+
+    private func armDwellTimer(until: TimeInterval) {
+        dwellWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.dwellTimerFired() }
+        }
+        dwellWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, until - uptime()), execute: item)
+    }
+
+    private func moveIsland(to id: String) {
+        dwellWorkItem?.cancel()
+        dwellWorkItem = nil
+        islandScreenID = id
+        refreshOverlayPlacementNow()
+        syncMirrorPanels()
+    }
+
+    private func refreshDisplayTable() {
+        displayTable = connectedScreenIDs().map { id in
+            (id: id, frame: screenFrame(id) ?? .zero)
+        }
+    }
+
+    private func resetActiveDisplay() {
+        activeDisplay.reset()
+        dwellWorkItem?.cancel()
+        dwellWorkItem = nil
+        pressedMirrorID = nil
+        islandScreenID = nil
+    }
+
+    /// Starts the tracker on the pointer's display (or the first one), which
+    /// gives the island and the pills a place before the first pointer sample.
+    private func seedActiveDisplay() {
+        guard displayMode.followsPointer, displayTable.count > 1 else { return }
+        let id = screenIDAtPoint(currentPointerLocation) ?? displayTable[0].id
+        if case .move(let moved) = activeDisplay.pointerMoved(onto: id, at: uptime(), islandIsOpen: false) {
+            islandScreenID = moved
+        }
+    }
+
+    private func syncMirrorPanels() {
+        guard displayMode.showsPillOnEveryScreen, displayTable.count > 1, let appModel else {
+            mirrorPanels.removeAll()
+            return
+        }
+        let others = displayTable.map(\.id).filter { $0 != islandScreenID }
+        mirrorPanels.sync(model: appModel, screens: mirrorScreens(others))
     }
 
     /// Coalesced: any number of calls in one run-loop turn become one layout

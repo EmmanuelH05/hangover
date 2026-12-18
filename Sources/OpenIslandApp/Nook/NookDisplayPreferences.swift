@@ -374,7 +374,7 @@ extension NookClosedActivity {
     static func resolve(
         transient: NookTransientActivity?,
         timerText: String?,
-        timerLeading: NookClosedActivity.Leading = .symbol("timer", .orange),
+        timerLeading: NookClosedActivity.Leading = .symbol("timer", IslandDesignPalette.Neutral.live),
         media: NookClosedMediaActivity?,
         preferences: NookDisplayPreferences,
         isHidden: Bool = false,

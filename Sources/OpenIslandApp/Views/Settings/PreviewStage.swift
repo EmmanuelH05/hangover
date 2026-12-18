@@ -292,9 +292,8 @@ struct PreviewStageView: View {
         case .count:
             return .count(PreviewSamples.agentCount)
         case .agents:
-            let claude = Color(hex: AgentTool.claudeCode.brandColorHex) ?? .white
             return .agents((0..<PreviewSamples.agentCount).map { index in
-                .session(color: claude, state: scene.mode == .waiting && index == 1 ? .waiting : .running)
+                .tile(scene.mode == .waiting && index == 1 ? .waiting : .running)
             })
         }
     }
@@ -487,10 +486,10 @@ struct PreviewStageSheet: View {
             Button(action: togglePlay) {
                 Label(lang.t(Self.titleKey(for: control)), systemImage: Self.symbol(for: control))
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(V6Palette.ink)
+                    .foregroundStyle(accent.textOnHighlight(V6Palette.ink))
                     .padding(.horizontal, 12)
                     .frame(height: 26)
-                    .background(Capsule().fill(V6Palette.paper))
+                    .background(Capsule().fill(accent.highlight(V6Palette.paper)))
                     .contentShape(Capsule())
             }
             .buttonStyle(PressableButtonStyle())
@@ -672,6 +671,7 @@ private struct PreviewStepBar: View {
     let run: Int
 
     @State private var isFilling = false
+    @Environment(\.hangoverAccent) private var accent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct Trigger: Equatable {
@@ -686,7 +686,7 @@ private struct PreviewStepBar: View {
             .overlay(alignment: .leading) {
                 GeometryReader { geometry in
                     Capsule()
-                        .fill(V6Palette.paper.opacity(phase == .held ? 0.45 : 0.85))
+                        .fill(accent.highlight(V6Palette.paper).opacity(phase == .held ? 0.45 : 0.85))
                         .frame(width: geometry.size.width * fraction)
                 }
             }

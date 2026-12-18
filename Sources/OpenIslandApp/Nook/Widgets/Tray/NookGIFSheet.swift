@@ -305,10 +305,10 @@ struct NookGIFSheet: View {
             } label: {
                 Text(lang.t("nook.gif.make"))
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(accent.textOnHighlight(.white))
+                    .foregroundStyle(accent.textOnHighlight(V6Palette.ink))
                     .padding(.horizontal, NookGIFSheetLayout.buttonPadding)
                     .frame(height: NookGIFSheetLayout.buttonHeight)
-                    .background(Capsule().fill(accent.highlight(.orange)))
+                    .background(Capsule().fill(accent.highlight(V6Palette.paper)))
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -354,10 +354,10 @@ private struct NookGIFSegments<Value: Hashable>: View {
                 .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(isSelected ? accent.textOnHighlight(.black) : Color.white.opacity(0.6))
+                .foregroundStyle(isSelected ? accent.textOnHighlight(V6Palette.ink) : Color.white.opacity(0.6))
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
-                .background(Capsule().fill(isSelected ? accent.highlight(.orange) : Color.clear))
+                .background(Capsule().fill(isSelected ? accent.highlight(V6Palette.paper) : Color.clear))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

@@ -271,9 +271,9 @@ struct OnboardingArrangeArt: View {
     private var finish: some View {
         Text("Done")
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(accent.textOnHighlight(.white))
+            .foregroundStyle(accent.textOnHighlight(V6Palette.ink))
             .padding(.horizontal, 10)
             .frame(height: 24)
-            .background(Capsule().fill(accent.highlight(.orange)))
+            .background(Capsule().fill(accent.highlight(V6Palette.paper)))
     }
 }

@@ -178,7 +178,7 @@ struct OnboardingClosedPage: View {
                 .fill(Color.white.opacity(0.22))
                 .frame(width: 16, height: 3)
         } else {
-            OnboardingPillSideArt(side: art, height: 40, tint: nil)
+            OnboardingPillSideArt(side: art, height: 40)
         }
     }
 }

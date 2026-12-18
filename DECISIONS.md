@@ -92,3 +92,9 @@ D84: Settings has a search, and feedback is an email the user sends
 D85: Hangover 1.0.14 is out, and recordings run past a minute
 D86: Edit mode asks for a 2.4 second hold, and a session click focuses its own cmux terminal
 D87: The tray scrolls by default, and Count them fills the row and opens every file
+D88: Hangover 1.0.15 is out
+D89: The island is white and gray, and the accent is the one color
+D90: The island can sit on every screen, or follow the one in use
+D91: A mouse wheel scrolls the island's sideways rows
+D92: The tray's tiles sit closer, the small card's pictures fill it, and its scroll bars can be dragged
+D93: The opened island's header buttons sit lower, with as much room over them as under them

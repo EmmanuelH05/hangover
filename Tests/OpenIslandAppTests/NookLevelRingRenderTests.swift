@@ -61,15 +61,15 @@ import Testing
         let charging = try renderPill(
             "pill-charging-78",
             activity: NookClosedActivity(
-                leading: .symbol("bolt.fill", .green),
-                trailing: .level(percent: 78, tint: .green),
+                leading: .symbol("bolt.fill", .white),
+                trailing: .level(percent: 78, tint: .white),
                 yieldsToAgents: false
             )
         )
         let words = try renderPill(
             "pill-charging-words",
             activity: NookClosedActivity(
-                leading: .symbol("bolt.fill", .green),
+                leading: .symbol("bolt.fill", .white),
                 trailing: .text("Charging · 78%"),
                 yieldsToAgents: false
             )

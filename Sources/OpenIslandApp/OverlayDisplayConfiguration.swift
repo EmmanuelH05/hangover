@@ -2,17 +2,59 @@ import AppKit
 
 struct OverlayDisplayOption: Identifiable, Equatable, Codable, Sendable {
     static let automaticID = "automatic"
+    static let everyScreenID = "every-screen"
+    static let activeScreenID = "active-screen"
 
     let id: String
     let title: String
-    let subtitle: String
     let isAvailable: Bool
+    let hasNotch: Bool
+    let pixelWidth: Int
+    let pixelHeight: Int
 
-    init(id: String, title: String, subtitle: String, isAvailable: Bool = true) {
+    init(
+        id: String,
+        title: String,
+        isAvailable: Bool = true,
+        hasNotch: Bool = false,
+        pixelWidth: Int = 0,
+        pixelHeight: Int = 0
+    ) {
         self.id = id
         self.title = title
-        self.subtitle = subtitle
         self.isAvailable = isAvailable
+        self.hasNotch = hasNotch
+        self.pixelWidth = pixelWidth
+        self.pixelHeight = pixelHeight
+    }
+}
+
+/// What the saved display choice means. Any id that is not one of the three
+/// known ones is a specific display pinned by its stable screen id.
+enum OverlayDisplayMode: Equatable, Sendable {
+    case everyScreen
+    case activeScreen
+    case automatic
+    case display(String)
+
+    init(selectionID: String) {
+        switch selectionID {
+        case OverlayDisplayOption.everyScreenID: self = .everyScreen
+        case OverlayDisplayOption.activeScreenID: self = .activeScreen
+        case OverlayDisplayOption.automaticID: self = .automatic
+        default: self = .display(selectionID)
+        }
+    }
+
+    var followsPointer: Bool {
+        switch self {
+        case .everyScreen, .activeScreen: true
+        case .automatic, .display: false
+        }
+    }
+
+    var showsPillOnEveryScreen: Bool {
+        self == .everyScreen
     }
 }
 
@@ -49,7 +91,12 @@ enum OverlayDisplayPreferencePolicy {
         selectionID: String,
         rememberedSelectionTitle: String?
     ) -> OverlayDisplayPreferenceReconciliation {
-        guard selectionID != OverlayDisplayOption.automaticID else {
+        let keepsSelectionAsIs: Bool
+        switch OverlayDisplayMode(selectionID: selectionID) {
+        case .automatic, .everyScreen, .activeScreen: keepsSelectionAsIs = true
+        case .display: keepsSelectionAsIs = false
+        }
+        guard !keepsSelectionAsIs else {
             return OverlayDisplayPreferenceReconciliation(
                 selectionID: selectionID,
                 selectionTitle: nil,
@@ -68,7 +115,6 @@ enum OverlayDisplayPreferencePolicy {
         let unavailableOption = OverlayDisplayOption(
             id: selectionID,
             title: rememberedSelectionTitle ?? selectionID,
-            subtitle: "Unavailable",
             isAvailable: false
         )
         return OverlayDisplayPreferenceReconciliation(
@@ -148,9 +194,20 @@ enum OverlayDisplayResolver {
             OverlayDisplayOption(
                 id: screenID(for: screen),
                 title: screen.localizedName,
-                subtitle: "\(screenKindDescription(for: screen)) · \(Int(screen.frame.width))×\(Int(screen.frame.height))"
+                hasNotch: screen.safeAreaInsets.top > 0,
+                pixelWidth: Int(screen.frame.width.rounded()),
+                pixelHeight: Int(screen.frame.height.rounded())
             )
         }
+    }
+
+    static func connectedScreenIDs() -> [String] {
+        NSScreen.screens.map(screenID(for:))
+    }
+
+    /// The connected screen with this id, or nil when it is not connected.
+    static func screen(withID id: String) -> NSScreen? {
+        NSScreen.screens.first { screenID(for: $0) == id }
     }
 
     static func diagnostics(preferredScreenID: String?, panelSize: NSSize) -> OverlayPlacementDiagnostics? {
@@ -196,7 +253,7 @@ enum OverlayDisplayResolver {
         }
 
         if let preferredScreenID,
-           let explicitScreen = screens.first(where: { screenID(for: $0) == preferredScreenID }) {
+           let explicitScreen = screen(withID: preferredScreenID) {
             return (explicitScreen, "manual")
         }
 
@@ -231,10 +288,6 @@ enum OverlayDisplayResolver {
         screen.safeAreaInsets.top > 0
             || screen.auxiliaryTopLeftArea?.isEmpty == false
             || screen.auxiliaryTopRightArea?.isEmpty == false
-    }
-
-    private static func screenKindDescription(for screen: NSScreen) -> String {
-        placementMode(for: screen) == .notch ? "Built-in notch" : "Top-bar fallback"
     }
 
     /// Returns a string that identifies the physical display backing `screen`

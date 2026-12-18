@@ -194,7 +194,7 @@ private struct NookClipboardRow: View {
                 if isJustCopied {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 11))
-                        .foregroundStyle(Color.green)
+                        .foregroundStyle(IslandDesignPalette.Neutral.live)
                         .transition(.opacity)
                 }
             }
@@ -269,10 +269,10 @@ private struct NookTrayPillButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 11, weight: .semibold))
             .lineLimit(1)
-            .foregroundStyle(prominent ? accent.textOnHighlight(.black) : Color.white.opacity(0.85))
+            .foregroundStyle(prominent ? accent.textOnHighlight(V6Palette.ink) : Color.white.opacity(0.85))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Capsule().fill(prominent ? accent.highlight(.orange) : Color.white.opacity(0.1)))
+            .background(Capsule().fill(prominent ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.1)))
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
     }

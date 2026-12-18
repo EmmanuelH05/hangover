@@ -12,7 +12,7 @@ struct NookPowerSettings: View {
             Toggle(LanguageManager.shared.t("nook.power.settings.notices"), isOn: $enabled)
                 .settingsAnchor(SettingsIndex.entry("nook.power.notices")!)
             Button(LanguageManager.shared.t("nook.power.settings.test")) {
-                nook.showTransient(symbol: "bolt.fill", text: "Charging · 78%", tint: .green, level: 78)
+                nook.showTransient(symbol: "bolt.fill", text: "Charging · 78%", tint: .white, level: 78)
             }
             .settingsAnchor(SettingsIndex.entry("nook.power.test")!)
         }

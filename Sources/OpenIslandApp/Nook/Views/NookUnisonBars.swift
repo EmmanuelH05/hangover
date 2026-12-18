@@ -106,7 +106,7 @@ struct NookCompactBar: View {
             return SideItem(
                 symbol: NookPomodoroLook.symbol(for: round),
                 text: timerText,
-                tint: NookPomodoroLook.tint(for: round),
+                tint: NookPomodoroLook.roundTint,
                 monospaced: true
             )
         }

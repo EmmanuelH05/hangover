@@ -367,19 +367,6 @@ struct GeneralSettingsPane: View {
                     set: { model.launchAtLoginEnabled = $0 }
                 ))
                 .settingsAnchor("general.launchAtLogin")
-
-                Picker(lang.t("settings.general.monitor"), selection: Binding(
-                    get: { model.overlayDisplaySelectionID },
-                    set: { model.overlayDisplaySelectionID = $0 }
-                )) {
-                    Text(lang.t("settings.general.automatic")).tag(OverlayDisplayOption.automaticID)
-                    ForEach(model.overlayDisplayOptions) { option in
-                        Text(option.title)
-                            .tag(option.id)
-                            .disabled(!option.isAvailable)
-                    }
-                }
-                .settingsAnchor("general.monitor")
             }
 
             Section(lang.t("settings.general.language")) {
@@ -513,45 +500,6 @@ enum GeneralSettingsRow: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-// MARK: - Display
-
-struct DisplaySettingsPane: View {
-    var model: AppModel
-
-    private var lang: LanguageManager { model.lang }
-
-    var body: some View {
-        ScrollViewReader { proxy in
-        Form {
-            Section(lang.t("settings.display.monitor")) {
-                Picker(lang.t("settings.display.position"), selection: Binding(
-                    get: { model.overlayDisplaySelectionID },
-                    set: { model.overlayDisplaySelectionID = $0 }
-                )) {
-                    Text(lang.t("settings.general.automatic")).tag(OverlayDisplayOption.automaticID)
-                    ForEach(model.overlayDisplayOptions) { option in
-                        Text(option.title)
-                            .tag(option.id)
-                            .disabled(!option.isAvailable)
-                    }
-                }
-                .settingsAnchor("display.position")
-            }
-
-            if let diag = model.overlayPlacementDiagnostics {
-                Section(lang.t("settings.display.diagnostics")) {
-                    LabeledContent(lang.t("settings.display.currentScreen"), value: diag.targetScreenName)
-                    LabeledContent(lang.t("settings.display.layoutMode"), value: diag.modeDescription)
-                }
-            }
-        }
-        .settingsScrollsToJump(proxy)
-        .formStyle(.grouped)
-        .navigationTitle(lang.t("settings.tab.display"))
-        }
-    }
-}
-
 // MARK: - Sound
 
 struct SoundSettingsPane: View {
@@ -677,7 +625,7 @@ struct AboutSettingsPane: View {
                         if let status = model.updateFlow.settingsStatus {
                             HStack(spacing: 6) {
                                 Circle()
-                                    .fill(Color(red: 111 / 255, green: 185 / 255, blue: 130 / 255))
+                                    .fill(IslandDesignPalette.Neutral.done)
                                     .frame(width: 6, height: 6)
                                 Text(status)
                                     .font(.caption)

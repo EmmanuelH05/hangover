@@ -52,6 +52,23 @@ struct DemoFixture {
         nook.timer.reset()
         try? FileManager.default.removeItem(at: root)
     }
+
+    /// A demo fixture with the media style and the track label that show
+    /// music on both kinds of display. Music only counts as live once the
+    /// Nook follows the player, which a plain `NookModel` never does by
+    /// itself; a silent one is left unstarted, with nothing playing. Only
+    /// the player is started, for the reason `startSampleServices` gives.
+    static func showingMusic(playing: Bool = true) -> DemoFixture {
+        let fixture = DemoFixture()
+        for profile in [IslandAppearanceDisplayProfile.notch, .topBar] {
+            fixture.nook.updateDisplayPreferences(for: profile) {
+                $0.mediaStyle = .artAndVisual
+                $0.centerLabelShowsTrack = true
+            }
+        }
+        if playing { fixture.nook.startFollowingPlayer() }
+        return fixture
+    }
 }
 
 /// A door that writes down what it was asked to do.

@@ -93,7 +93,6 @@ enum SettingsIndex {
     static let general: [SettingsEntry] = [
         .init("general.agents", tab: .general, title: "settings.general.agents.toggle", description: "settings.general.agents.note"),
         .init("general.launchAtLogin", tab: .general, title: "settings.general.launchAtLogin"),
-        .init("general.monitor", tab: .general, title: "settings.general.monitor"),
         .init("general.language", tab: .general, title: "settings.general.language"),
         .init("general.keepOpenUntilDecision", tab: .general, title: "settings.general.keepOpenUntilDecision", needsAgents: true),
         .init("general.showDockIcon", tab: .general, title: "settings.general.showDockIcon"),
@@ -121,7 +120,9 @@ enum SettingsIndex {
     ]
 
     static let display: [SettingsEntry] = [
-        .init("display.position", tab: .display, title: "settings.display.position"),
+        .init("display.position", tab: .display, title: "settings.display.monitor"),
+        .init("display.everyScreen", tab: .display, title: "settings.display.everyScreen", description: "settings.display.everyScreen.note"),
+        .init("display.activeScreen", tab: .display, title: "settings.display.activeScreen", description: "settings.display.activeScreen.note"),
     ]
 
     static let sound: [SettingsEntry] = [

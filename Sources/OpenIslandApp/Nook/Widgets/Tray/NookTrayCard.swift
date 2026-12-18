@@ -153,7 +153,7 @@ private struct NookTrayNoticeBar: View {
 
     private var tint: Color {
         switch notice.kind {
-        case .done: .green
+        case .done: IslandDesignPalette.Neutral.live
         case .info: .white.opacity(0.6)
         case .error: .orange
         }
@@ -257,8 +257,8 @@ private struct NookTrayDropHighlight: View {
     var body: some View {
         shape
             .fill(Color.black.opacity(0.72))
-            .overlay(shape.fill(accent.highlight(.orange).opacity(0.14)))
-            .overlay(shape.strokeBorder(accent.highlight(.orange), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+            .overlay(shape.fill(accent.highlight(V6Palette.paper).opacity(0.14)))
+            .overlay(shape.strokeBorder(accent.highlight(V6Palette.paper), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
             .overlay {
                 HStack(spacing: 6) {
                     Image(systemName: "tray.and.arrow.down.fill")
@@ -268,7 +268,7 @@ private struct NookTrayDropHighlight: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
-                .foregroundStyle(accent.highlight(.orange))
+                .foregroundStyle(accent.highlight(V6Palette.paper))
                 .padding(.horizontal, 10)
             }
             .allowsHitTesting(false)
@@ -387,7 +387,8 @@ private struct NookScrollOffsetReader: ViewModifier {
 
 /// Scroll: every file in one row that swipes sideways. The row runs past
 /// the card's right padding to the card's edge under a fade, and a thin bar
-/// shows the position. Small puts the bar under the icons; medium puts it
+/// shows the position and moves the row when it is dragged or pressed
+/// (`NookScrollBar`). Small puts the bar under the icons; medium puts it
 /// 5 points above the card's bottom.
 private struct NookTrayScrollRow: View {
     var store: NookTrayStore
@@ -395,6 +396,8 @@ private struct NookTrayScrollRow: View {
     let isCentered: Bool
 
     @State private var offset: CGFloat = 0
+    /// The way to the scroll view, which the bar moves.
+    @State private var handle = NookScrollHandle()
     /// A still picture (the render tests) cannot draw a `ScrollView`, which
     /// is AppKit-backed. It gets the row at its start, clipped the same way.
     @Environment(\.nookDrawsStill) private var drawsStill
@@ -402,26 +405,35 @@ private struct NookTrayScrollRow: View {
     /// The card's right padding, which the row runs through.
     private static let overrun: CGFloat = 14
     private static let fadeWidth: CGFloat = 44
-    private static let barHeight: CGFloat = 3
+    /// Room for the ring of a chosen or pickable file, which reaches past
+    /// its tile and would be cut at the scroll view's edge. The scroll view
+    /// is this much bigger than the row on its left, top and bottom, and the
+    /// tiles sit this far in, which leaves them where they were.
+    private static let ringRoom = NookTrayTileRing.reach
 
-    /// The content's width, which the tile metrics fix: every tile, the gaps
-    /// and the room kept at the end. Only the scroll position is measured.
+    /// The content's width, which the tile metrics fix: the ring's room,
+    /// every tile, the gaps and the room kept at the end. Only the scroll
+    /// position is measured.
     private var contentWidth: CGFloat {
         let count = CGFloat(store.items.count)
         guard count > 0 else { return 0 }
-        return count * metrics.width + (count - 1) * NookTrayRowLayout.spacing + Self.fadeWidth
+        return Self.ringRoom + count * metrics.width + (count - 1) * NookTrayRowLayout.spacing + Self.fadeWidth
     }
 
     var body: some View {
         GeometryReader { proxy in
             let frame = proxy.size.width
-            let viewport = frame + Self.overrun
+            let viewport = Self.ringRoom + frame + Self.overrun
             let showsBar = contentWidth > viewport + 0.5 && NookScrollOffset.isTracked
-            VStack(spacing: 6) {
+            VStack(spacing: NookTrayRowLayout.scrollBarGap) {
                 scrolled(width: viewport)
                 .frame(width: viewport)
                 .frame(maxHeight: .infinity)
                 .mask(alignment: .leading) { fadeMask(width: viewport) }
+                // Bigger than the row by the ring's room, and no bigger in
+                // the layout.
+                .padding(.leading, -Self.ringRoom)
+                .padding(.vertical, -Self.ringRoom)
                 .frame(width: frame, alignment: .leading)
                 .overlay(alignment: .bottomLeading) {
                     if showsBar, !isCentered {
@@ -442,7 +454,7 @@ private struct NookTrayScrollRow: View {
         if drawsStill {
             tiles.fixedSize().frame(width: width, alignment: .leading).clipped()
         } else {
-            ScrollView(.horizontal, showsIndicators: false) { tiles }
+            ScrollView(.horizontal, showsIndicators: false) { tiles.nookScrollMarker(handle) }
                 .nookScrollOffset(.horizontal, into: $offset)
         }
     }
@@ -458,6 +470,8 @@ private struct NookTrayScrollRow: View {
         // Room at the end, which lets the last file scroll out from under
         // the fade.
         .padding(.trailing, Self.fadeWidth)
+        .padding(.leading, Self.ringRoom)
+        .padding(.vertical, Self.ringRoom)
         .frame(maxHeight: .infinity, alignment: isCentered ? .center : .top)
     }
 
@@ -475,19 +489,16 @@ private struct NookTrayScrollRow: View {
     /// offset follows how far the content has moved.
     private func bar(frame: CGFloat, viewport: CGFloat) -> some View {
         let total = max(contentWidth, 1)
-        let fraction = min(1, viewport / total)
-        let thumb = max(12, frame * fraction)
+        let thumb = NookScrollBarRules.thumbLength(track: frame, visible: viewport, content: total)
         let travel = max(1, total - viewport)
-        let progress = min(1, max(0, offset / travel))
-        return ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 2).fill(Color.white.opacity(0.08))
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color.white.opacity(0.35))
-                .frame(width: thumb)
-                .offset(x: (frame - thumb) * progress)
-        }
-        .frame(width: frame, height: Self.barHeight)
-        .accessibilityHidden(true)
+        return NookScrollBar(
+            axis: .horizontal,
+            track: frame,
+            thumbLength: thumb,
+            thumbStart: NookScrollBarRules.thumbStart(track: frame, thumbLength: thumb, offset: offset, reach: travel),
+            reach: travel,
+            handle: handle
+        )
     }
 }
 
@@ -500,21 +511,14 @@ private struct NookTrayGrid: View {
     var store: NookTrayStore
 
     private static let metrics = NookTrayTileMetrics.roomy
-    private static let rowCount = 2
-    private static let columnSpacing: CGFloat = 6
-    private static let rowSpacing: CGFloat = 8
-
-    private static func columnCount(for width: CGFloat) -> Int {
-        let slot = metrics.width + columnSpacing
-        return max(1, Int((width + columnSpacing) / slot))
-    }
+    private static let columnSpacing = NookTrayRowLayout.spacing
 
     var body: some View {
         GeometryReader { proxy in
-            let columns = Self.columnCount(for: proxy.size.width)
-            let capacity = columns * Self.rowCount
+            let columns = NookTrayGridLayout.columns(forWidth: proxy.size.width)
+            let metrics = NookTrayGridLayout.tileMetrics(forWidth: proxy.size.width, columns: columns)
             let items = store.items
-            let shown = items.count > capacity ? Array(items.prefix(capacity - 1)) : items
+            let shown = Array(items.prefix(NookTrayGridLayout.shown(count: items.count, columns: columns)))
             let hidden = items.count - shown.count
             LazyVGrid(
                 columns: Array(
@@ -522,10 +526,10 @@ private struct NookTrayGrid: View {
                     count: columns
                 ),
                 alignment: .leading,
-                spacing: Self.rowSpacing
+                spacing: NookTrayGridLayout.rowSpacing
             ) {
                 ForEach(shown) { item in
-                    NookTrayTile(store: store, item: item, metrics: Self.metrics)
+                    NookTrayTile(store: store, item: item, metrics: metrics)
                         .frame(maxWidth: .infinity)
                 }
                 if hidden > 0 {

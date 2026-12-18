@@ -160,7 +160,7 @@ private struct NookDesignHeader: View {
         NookDesignIconButton(
             symbol: "eyedropper",
             label: lang.t("nook.design.action.pick"),
-            tint: accent.highlight(.orange),
+            tint: accent.highlight(V6Palette.paper),
             isOn: kit.isSampling
         ) { kit.pickColor(from: .island) }
     }
@@ -231,8 +231,8 @@ struct NookDesignDropHighlight: View {
     var body: some View {
         shape
             .fill(Color.black.opacity(0.72))
-            .overlay(shape.fill(accent.highlight(.orange).opacity(0.14)))
-            .overlay(shape.strokeBorder(accent.highlight(.orange), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+            .overlay(shape.fill(accent.highlight(V6Palette.paper).opacity(0.14)))
+            .overlay(shape.strokeBorder(accent.highlight(V6Palette.paper), style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
             .overlay {
                 HStack(spacing: 6) {
                     Image(systemName: "photo.badge.plus")
@@ -242,7 +242,7 @@ struct NookDesignDropHighlight: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
-                .foregroundStyle(accent.highlight(.orange))
+                .foregroundStyle(accent.highlight(V6Palette.paper))
                 .padding(.horizontal, 10)
             }
             .allowsHitTesting(false)
@@ -290,7 +290,7 @@ private struct NookDesignSampleContent: View {
                 Spacer(minLength: 0)
                 Image(systemName: "eyedropper")
                     .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(accent.highlight(.orange))
+                    .foregroundStyle(accent.highlight(V6Palette.paper))
             }
             .foregroundStyle(.white.opacity(0.5))
             HStack(spacing: NookDesignCardLayout.spacing) {

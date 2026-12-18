@@ -53,10 +53,10 @@ struct NookWidgetEditOverlay<Reorder: Gesture>: View {
 
     private var insertionHighlight: some View {
         RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-            .fill(accent.highlight(.orange).opacity(0.14))
+            .fill(accent.highlight(V6Palette.paper).opacity(0.14))
             .overlay(
                 RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-                    .strokeBorder(accent.highlight(.orange), lineWidth: 2)
+                    .strokeBorder(accent.highlight(V6Palette.paper), lineWidth: 2)
             )
             .allowsHitTesting(false)
     }
@@ -83,12 +83,12 @@ struct NookWidgetEditOverlay<Reorder: Gesture>: View {
                 } label: {
                     Text(size.shortTitle)
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(isCurrent ? accent.pickedText(.orange) : Color.white.opacity(0.6))
+                        .foregroundStyle(isCurrent ? accent.pickedText(V6Palette.ink) : Color.white.opacity(0.6))
                         .frame(width: Self.hitArea, height: Self.hitArea)
                         .background {
                             if isCurrent {
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(accent.pickedFill ?? Color.orange.opacity(0.2))
+                                    .fill(accent.pickedFill ?? V6Palette.paper)
                                     .matchedGeometryEffect(id: "currentSize", in: sizeHighlight)
                             }
                         }
@@ -206,10 +206,10 @@ struct NookWidgetShelf: View {
         Button(action: onDone) {
             Text("Done")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(accent.textOnHighlight(.white))
+                .foregroundStyle(accent.textOnHighlight(V6Palette.ink))
                 .padding(.horizontal, 14)
                 .frame(height: 24)
-                .background(Capsule().fill(accent.highlight(.orange)))
+                .background(Capsule().fill(accent.highlight(V6Palette.paper)))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

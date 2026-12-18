@@ -101,6 +101,7 @@ struct NookDesignCheckerboard: View {
 /// just copied shows a tick.
 struct NookDesignSwatchChip: View {
     let color: NookDesignColor
+    @Environment(\.hangoverAccent) private var accent
     var side: CGFloat
     var isRound = false
     var isFavorite = false
@@ -135,7 +136,7 @@ struct NookDesignSwatchChip: View {
             if isFavorite {
                 Image(systemName: "star.fill")
                     .font(.system(size: max(6, side * 0.26)))
-                    .foregroundStyle(.yellow, .black.opacity(0.5))
+                    .foregroundStyle(accent.highlight(V6Palette.paper), .black.opacity(0.5))
                     .padding(1.5)
                     .background(Circle().fill(Color.black.opacity(0.55)))
                     .offset(x: 3, y: -3)
@@ -179,7 +180,7 @@ struct NookDesignNoticeBar: View {
 
     private var tint: Color {
         switch notice.kind {
-        case .done: .green
+        case .done: IslandDesignPalette.Neutral.live
         case .info: .white.opacity(0.6)
         case .error: .orange
         }
@@ -251,9 +252,9 @@ struct NookDesignIconButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(isOn ? accent.textOnHighlight(.black) : tint)
+                .foregroundStyle(isOn ? accent.textOnHighlight(V6Palette.ink) : tint)
                 .frame(width: 20, height: 20)
-                .background(Circle().fill(isOn ? accent.highlight(.orange) : Color.white.opacity(0.08)))
+                .background(Circle().fill(isOn ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.08)))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -272,10 +273,10 @@ struct NookDesignChipLabel: View {
         Text(text)
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .lineLimit(1)
-            .foregroundStyle(isOn ? accent.textOnHighlight(.black) : Color.white.opacity(0.7))
+            .foregroundStyle(isOn ? accent.textOnHighlight(V6Palette.ink) : Color.white.opacity(0.7))
             .padding(.horizontal, 8)
             .frame(height: 20)
-            .background(Capsule().fill(isOn ? accent.highlight(.orange) : Color.white.opacity(0.1)))
+            .background(Capsule().fill(isOn ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.1)))
             .contentShape(Capsule())
     }
 }

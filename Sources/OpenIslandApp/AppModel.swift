@@ -808,6 +808,7 @@ final class AppModel {
 
         overlay.appModel = self
         overlay.overlayPanelController.putsPanelOnScreen = usesTheStandardStore
+        overlay.mirrorPanels.putsPanelsOnScreen = usesTheStandardStore
         overlay.defaults = defaults
         overlay.restoreDisplayPreference()
         overlay.startObservingDisplayChanges()
@@ -1051,13 +1052,22 @@ final class AppModel {
             ?? surfacedSessions.first
     }
 
-    /// Text to show in the closed island's center label. Respects the
-    /// `islandCenterLabel` user preference.
-    func islandClosedLabel() -> String? {
-        guard islandCenterLabel != .off,
-              let session = islandClosedSpotlight else { return nil }
+    /// Text to show in the closed island's center label on one kind of
+    /// display. Respects that display's center label preference.
+    /// With `ignoresWaiting` the spotlight is picked among the sessions that
+    /// are not waiting, the way a display that never shows an ask needs it.
+    func islandClosedLabel(for profile: IslandAppearanceDisplayProfile, ignoresWaiting: Bool = false) -> String? {
+        let centerLabel = appearancePreferences(for: profile).centerLabel
+        let spotlight: AgentSession?
+        if ignoresWaiting {
+            let calm = surfacedSessions.filter { !$0.phase.requiresAttention }
+            spotlight = calm.first(where: { $0.phase == .running }) ?? calm.first
+        } else {
+            spotlight = islandClosedSpotlight
+        }
+        guard centerLabel != .off, let session = spotlight else { return nil }
 
-        switch islandCenterLabel {
+        switch centerLabel {
         case .off:
             return nil
         case .sessionName:
@@ -1073,11 +1083,11 @@ final class AppModel {
         }
     }
 
-    /// Right-slot payload derived from the user's `islandRightSlot`
-    /// preference and current live state. Returns nil when the preference
-    /// is `.none` or there's nothing meaningful to show.
-    func islandClosedRightSlotContent() -> IslandRightSlotContent? {
-        closedContentIsHidden ? nil : islandSlotContent(for: islandRightSlot)
+    /// Right-slot payload for one kind of display, derived from that
+    /// display's right slot preference and current live state. Returns nil
+    /// when the preference is `.none` or there's nothing meaningful to show.
+    func islandClosedRightSlotContent(for profile: IslandAppearanceDisplayProfile) -> IslandRightSlotContent? {
+        closedContentIsHidden ? nil : islandSlotContent(for: appearancePreferences(for: profile).rightSlot)
     }
 
     /// The count badge or agent grid for either side of the closed island.
@@ -1148,16 +1158,13 @@ final class AppModel {
     }
 
     private static func agentsGridCell(for session: AgentSession) -> AgentGridCell {
-        let color = Color(hex: session.tool.brandColorHex) ?? .gray
-        let state: AgentGridCellState
         if session.phase.requiresAttention {
-            state = .waiting
+            .tile(.waiting)
         } else if session.phase == .running {
-            state = .running
+            .tile(.running)
         } else {
-            state = .idle
+            .tile(.idle)
         }
-        return .session(color: color, state: state)
     }
 
     var shouldShowSessionBootstrapPlaceholder: Bool {
@@ -1689,39 +1696,49 @@ final class AppModel {
 
     /// What the Nook puts in the closed island on the current display.
     var nookClosedActivity: NookClosedActivity? {
-        nook.closedActivity(for: nookDisplay, isHidden: closedContentIsHidden, ask: updateAskActivity)
+        nookClosedActivity(for: activeAppearanceProfile)
+    }
+
+    /// The same for one kind of display. A display that is not the one in
+    /// use leaves the update ask out.
+    func nookClosedActivity(for profile: IslandAppearanceDisplayProfile, includesAsk: Bool = true) -> NookClosedActivity? {
+        nook.closedActivity(
+            for: nook.displayPreferences(for: profile),
+            isHidden: closedContentIsHidden,
+            ask: includesAsk ? updateAskActivity : nil
+        )
     }
 
     static let nookTrackLabelLimit = 26
 
-    /// Center label for external displays: the track title while music is
+    /// Center label for one kind of display: the track title while music is
     /// what the island shows and this display asks for it, the agent label
     /// otherwise. An agent waiting on the user always keeps the label.
-    func islandClosedLabelWithNook() -> String? {
+    func islandClosedLabelWithNook(for profile: IslandAppearanceDisplayProfile, includesAsk: Bool = true, ignoresWaiting: Bool = false) -> String? {
         if closedContentIsHidden { return nil }
-        guard nookDisplay.centerLabelShowsTrack,
-              islandClosedMode != .waiting,
-              nookClosedActivity?.showsArtwork == true,
+        guard nook.displayPreferences(for: profile).centerLabelShowsTrack,
+              ignoresWaiting || islandClosedMode != .waiting,
+              nookClosedActivity(for: profile, includesAsk: includesAsk)?.showsArtwork == true,
               let title = nook.nowPlaying?.title, !title.isEmpty else {
-            return islandClosedLabel() ?? nookNextEventLabel()
+            return islandClosedLabel(for: profile, ignoresWaiting: ignoresWaiting) ?? nookNextEventLabel(for: profile)
         }
         return Self.truncatedLabel(title, limit: Self.nookTrackLabelLimit)
     }
 
     /// "Standup · in 20 min" for the center label while the agents are quiet.
-    private func nookNextEventLabel() -> String? {
-        guard nookDisplay.centerLabelShowsNextEvent, let event = nook.nextEvent else { return nil }
+    private func nookNextEventLabel(for profile: IslandAppearanceDisplayProfile) -> String? {
+        guard nook.displayPreferences(for: profile).centerLabelShowsNextEvent, let event = nook.nextEvent else { return nil }
         let text = "\(event.title) · \(NookCompactBar.relativeStart(event))"
         return Self.truncatedLabel(text, limit: Self.nookEventLabelLimit)
     }
 
     static let nookEventLabelLimit = 34
 
-    /// What the closed island's left shows on the current display. Nil
+    /// What the closed island's left shows on one kind of display. Nil
     /// means the agent bars, either by choice or because the chosen item
     /// has nothing to show (no battery, no event ahead).
-    var nookLeftSlotContent: NookSideSlotContent? {
-        closedContentIsHidden ? .hidden : nookLeftSlotContent(for: nookDisplay.leftSlot)
+    func nookLeftSlotContent(for profile: IslandAppearanceDisplayProfile) -> NookSideSlotContent? {
+        closedContentIsHidden ? .hidden : nookLeftSlotContent(for: nook.displayPreferences(for: profile).leftSlot)
     }
 
     /// The left side for one choice. With the agents switched off there
@@ -1731,13 +1748,13 @@ final class AppModel {
         return slot == .agents ? nil : nookSideSlotContent(for: slot)
     }
 
-    /// What the right side shows when this display overrides the island's
-    /// own right slot. Nil leaves that slot in charge.
-    var nookRightSlotContent: NookSideSlotContent? {
+    /// What the right side shows when one kind of display overrides the
+    /// island's own right slot. Nil leaves that slot in charge.
+    func nookRightSlotContent(for profile: IslandAppearanceDisplayProfile) -> NookSideSlotContent? {
         // An update's mark is a notice, which a swipe leaves up (D46).
         if let mark = updateClosedMark { return mark }
         if closedContentIsHidden { return nil }
-        return nookDisplay.rightSlot.flatMap(nookSideSlotContent(for:))
+        return nook.displayPreferences(for: profile).rightSlot.flatMap(nookSideSlotContent(for:))
     }
 
     /// What one side shows for a choice, nil when the choice has nothing
@@ -1968,9 +1985,10 @@ final class AppModel {
         return 0
     }
 
-    /// Status dot drawn on the album art in the closed notch.
-    var nookAgentStatusTint: Color? {
-        guard !closedContentIsHidden, nookDisplay.showsAgentDotOnArt, !surfacedSessions.isEmpty else { return nil }
+    /// Status dot drawn on the album art in the closed notch, for one kind
+    /// of display.
+    func nookAgentStatusTint(for profile: IslandAppearanceDisplayProfile) -> Color? {
+        guard !closedContentIsHidden, nook.displayPreferences(for: profile).showsAgentDotOnArt, !surfacedSessions.isEmpty else { return nil }
         switch islandClosedMode {
         case .waiting: return IslandDesignPalette.Status.waitingAggregate
         case .running: return IslandDesignPalette.Status.running
@@ -2361,7 +2379,7 @@ final class AppModel {
 
         if let surface = IslandSurface.notificationSurface(for: event),
            !nook.shouldSuppressNotification(for: event) {
-            // A finished agent flashes the halo green, under the same rules
+            // A finished agent flashes the halo once, under the same rules
             // that decide whether its completion card shows.
             if case .sessionCompleted = event,
                !wasAlreadyCompleted,

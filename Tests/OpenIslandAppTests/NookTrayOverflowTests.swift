@@ -76,16 +76,68 @@ private struct OverflowFixture {
 
     // MARK: The row math
 
-    @Test func smallAtCompactFitsSixSlotsAndShowsFive() {
-        let slots = NookTrayRowLayout.slots(width: 285, tileWidth: 40)
-        #expect(slots == 6)
-        #expect(NookTrayRowLayout.shown(count: 145, slots: slots) == 5)
+    /// The widths are the cards' own: 285 inside a small card 313 wide, and
+    /// 612 inside a medium one on the widest island.
+    @Test func smallAtCompactFitsFiveSlotsAndShowsFour() {
+        let slots = NookTrayRowLayout.slots(width: 285, tileWidth: NookTrayTileMetrics.compact.width)
+        #expect(slots == 5)
+        #expect(NookTrayRowLayout.shown(count: 145, slots: slots) == 4)
     }
 
-    @Test func mediumAtRegularFitsTenSlotsAndShowsNine() {
-        let slots = NookTrayRowLayout.slots(width: 612, tileWidth: 52)
-        #expect(slots == 10)
-        #expect(NookTrayRowLayout.shown(count: 145, slots: slots) == 9)
+    @Test func mediumAtRegularFitsElevenSlotsAndShowsTen() {
+        let slots = NookTrayRowLayout.slots(width: 612, tileWidth: NookTrayTileMetrics.regular.width)
+        #expect(slots == 11)
+        #expect(NookTrayRowLayout.shown(count: 145, slots: slots) == 10)
+    }
+
+    /// The numbers the tray is drawn with. The small card's picture is its
+    /// whole slot, the gap between two tiles is the same on every card, and
+    /// a slot with a name is never narrower than its picture.
+    @Test func theTilesSitCloseTogether() {
+        #expect(NookTrayRowLayout.spacing == 4)
+        #expect(NookTrayTileMetrics.compact.width == NookTrayTileMetrics.compact.icon)
+        #expect(NookTrayTileMetrics.compact.nameSize == nil)
+        for metrics in [NookTrayTileMetrics.regular, .roomy] {
+            #expect(metrics.width >= metrics.icon)
+            #expect(metrics.nameSize != nil)
+        }
+    }
+
+    /// The large card and the strip spread their columns across the width,
+    /// and each tile is as wide as its column, in whole points. A name gets
+    /// the whole column that way, and a tile is never narrower than the slot
+    /// the column count was worked out from.
+    @Test func aTileInAGridIsAsWideAsItsColumn() {
+        // Six columns and five gaps of 4 in 388: 368 over 6.
+        #expect(abs(NookTrayRowLayout.columnWidth(width: 388, columns: 6) - 61.3333) < 0.001)
+        #expect(NookTrayRowLayout.columnWidth(width: 100, columns: 1) == 100)
+        #expect(NookTrayRowLayout.columnWidth(width: 100, columns: 0) == 100)
+        #expect(NookTrayRowLayout.columnWidth(width: 0, columns: 4) == 0)
+
+        let roomy = NookTrayTileMetrics.roomy
+        #expect(roomy.widened(to: 71.25).width == 71)
+        #expect(roomy.widened(to: 12).width == roomy.width)
+        let wide = roomy.widened(to: 80)
+        #expect(wide.icon == roomy.icon)
+        #expect(wide.nameSize == roomy.nameSize)
+        #expect(wide.gap == roomy.gap)
+
+        // Eight columns on the widest island's strip, six on the default one.
+        let strip = NookTrayAllFilesLayout.self
+        #expect(strip.tileMetrics(forWidth: 612, columns: 8).width == 71)
+        #expect(strip.tileMetrics(forWidth: 420, columns: 6).width == 64)
+    }
+
+    /// The small card is 120 tall with 12 of padding above and below, a 14
+    /// point header and 6 under it, which leaves 76 for the row. The picture,
+    /// the gap to the bar and the bar fit in that with room to spare on both
+    /// sides of the picture.
+    @Test func theSmallCardsPictureFitsUnderTheHeaderWithTheBar() {
+        let room = NookTrayCard.height(for: .small) - 24 - NookTrayHeaderLayout.height - 6
+        let used = NookTrayTileMetrics.compact.icon + NookTrayRowLayout.scrollBarGap + NookScrollBarRules.thickness
+        #expect(room == 76)
+        #expect(used <= room)
+        #expect(room - used <= 16, "the picture should fill the row, not float in it")
     }
 
     @Test func aRowThatFitsShowsEveryFile() {

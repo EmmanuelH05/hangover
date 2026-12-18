@@ -63,7 +63,7 @@ struct NookTimerCard: View {
                     // in a circle, or a cup for a break.
                     Image(systemName: NookPomodoroLook.symbol(for: round))
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(NookPomodoroLook.tint(for: round))
+                        .foregroundStyle(NookPomodoroLook.roundTint)
                         .accessibilityLabel(NookPomodoroLook.label(for: round, rounds: timer.pomodoroPlan.rounds))
                 }
             }
@@ -193,12 +193,12 @@ struct NookTimerCard: View {
         }
     }
 
-    /// What was typed with a caret in the Nook's orange, or in the accent
+    /// What was typed with a caret in the neutral live color, or in the accent
     /// when one is set. Empty shows the current length
     /// dimmed. Red after a Return that could not be read.
     private func entryField(_ typed: String, fontSize: CGFloat) -> some View {
         let caret = Rectangle()
-            .fill(accent.highlight(.orange))
+            .fill(accent.highlight(IslandDesignPalette.Neutral.live))
             .frame(width: 2, height: fontSize * 0.8)
         let shown = typed.isEmpty ? NookFocusTimer.format(timer.remaining) : typed
         let tint: Color = entry.isInvalid
@@ -340,7 +340,7 @@ struct NookTimerCard: View {
     /// round of the set, and Skip.
     private func roundStatus(_ round: NookPomodoroState) -> some View {
         let rounds = max(timer.pomodoroPlan.rounds, round.round)
-        let tint = NookPomodoroLook.tint(for: round)
+        let tint = NookPomodoroLook.roundTint
         return HStack(spacing: 8) {
             Text(NookPomodoroLook.label(for: round, rounds: rounds))
                 .font(.system(size: 12, weight: .semibold))
@@ -421,8 +421,8 @@ struct NookTimerCard: View {
     }
 }
 
-/// How far a countdown has run. A pomodoro round colors it, and a plain
-/// countdown is the Nook's orange, or the accent when one is set.
+/// How far a countdown has run. Every pomodoro round is neutral, and a plain
+/// countdown is neutral too, or the accent when one is set.
 struct NookTimerProgressLine: View {
     let progress: Double
     let pomodoro: NookPomodoroState?
@@ -434,7 +434,7 @@ struct NookTimerProgressLine: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.1))
                 Capsule()
-                    .fill(NookPomodoroLook.tint(for: pomodoro, plain: accent.highlight(NookPomodoroLook.workTint)))
+                    .fill(NookPomodoroLook.tint(for: pomodoro, plain: accent.highlight(NookPomodoroLook.roundTint)))
                     .frame(width: proxy.size.width * progress)
             }
         }
@@ -451,11 +451,11 @@ struct NookTimerButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(prominent ? accent.textOnHighlight(.black.opacity(0.85)) : .white.opacity(0.6))
+            .foregroundStyle(prominent ? accent.textOnHighlight(V6Palette.ink) : .white.opacity(0.6))
             .frame(maxWidth: width == nil ? .infinity : nil)
             .frame(width: width, height: 24)
             .background(
-                Capsule().fill(prominent ? accent.highlight(.orange) : Color.white.opacity(0.09))
+                Capsule().fill(prominent ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.09))
             )
             .opacity(configuration.isPressed ? 0.7 : 1)
     }

@@ -323,7 +323,7 @@ struct NookDesignPaletteEditor: View {
                     HStack(spacing: 5) {
                         Image(systemName: kit.savesPicksToPalette ? "checkmark.square.fill" : "square")
                             .font(.system(size: 12))
-                            .foregroundStyle(kit.savesPicksToPalette ? HangoverAccentSource.tint().highlight(.orange) : Color.white.opacity(0.45))
+                            .foregroundStyle(kit.savesPicksToPalette ? HangoverAccentSource.tint().highlight(V6Palette.paper) : Color.white.opacity(0.45))
                         Text(lang.t("nook.design.editor.savePicks"))
                             .font(.system(size: 11))
                             .foregroundStyle(.white.opacity(0.7))
@@ -386,7 +386,7 @@ private struct NookDesignEditorRow: View {
             rowButton(
                 swatch.isFavorite ? "star.fill" : "star",
                 lang.t(swatch.isFavorite ? "nook.design.action.unfavorite" : "nook.design.action.favorite"),
-                tint: swatch.isFavorite ? .yellow : .white.opacity(0.45)
+                tint: swatch.isFavorite ? HangoverAccentSource.tint().highlight(V6Palette.paper) : .white.opacity(0.45)
             ) { kit.palettes.toggleFavorite(swatch.id) }
             rowButton("chevron.up", lang.t("nook.design.action.moveBack")) {
                 kit.palettes.nudgeSwatch(swatch.id, by: -1)

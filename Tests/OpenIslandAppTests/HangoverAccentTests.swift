@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import OpenIslandCore
 import SwiftUI
 import Testing
 @testable import OpenIslandApp
@@ -158,7 +159,7 @@ private func eventually(_ condition: () -> Bool) async -> Bool {
         #expect(NookPomodoroLook.tint(for: nil, plain: plain) == plain)
         for phase in [NookPomodoroPhase.work, .shortBreak, .longBreak] {
             let round = NookPomodoroState(phase: phase, round: 1)
-            #expect(NookPomodoroLook.tint(for: round, plain: plain) == NookPomodoroLook.tint(for: round))
+            #expect(NookPomodoroLook.tint(for: round, plain: plain) == NookPomodoroLook.roundTint)
             #expect(NookPomodoroLook.tint(for: round, plain: plain) != plain)
         }
     }
@@ -289,7 +290,10 @@ private func eventually(_ condition: () -> Bool) async -> Bool {
         accent.system.start()
         defer { accent.system.stop() }
 
-        // A new model starts on purple, which does tint the window.
+        // A new model starts on Classic, which sets no window tint.
+        #expect(model.settingsRootTint == nil)
+        // A fixed color does tint the window.
+        accent.choice = .purple
         #expect(model.settingsRootTint != nil)
         accent.choice = .standard
         #expect(model.settingsRootTint == nil)
@@ -350,9 +354,129 @@ private func eventually(_ condition: () -> Bool) async -> Bool {
 
     // MARK: - Where it is kept
 
-    @Test func nothingSavedReadsAsTheStartColorWhichIsPurple() {
-        #expect(HangoverAccent.load(from: MemoryDefaults()) == .start)
-        #expect(HangoverAccentChoice.start == .purple)
+    @Test func aNewInstallStartsOnClassicWhichIsPaper() {
+        #expect(HangoverAccentChoice.start == .standard)
+        #expect(HangoverAccent.load(from: MemoryDefaults()) == .standard)
+        // Classic has no color of its own: every highlight draws paper.
+        #expect(HangoverAccent.resolve(choice: .start, system: Self.teal) == nil)
+    }
+
+    /// The marks a copy leaves once it has run. Any one of them is enough.
+    enum EarlierUse: String, CaseIterable {
+        case tourEnded, firstLaunchDone, hooksLookedAt, versionNoted, updaterStarted, agentsSwitchedOff
+
+        func leave(in defaults: UserDefaults) {
+            let store = AgentIntentStore(defaults: defaults)
+            switch self {
+            case .tourEnded: store.welcomeTourEnded = true
+            case .firstLaunchDone: store.firstLaunchCompleted = true
+            case .hooksLookedAt: store.migrateFromLegacyStateIfNeeded { _ in false }
+            case .versionNoted: defaults.set("1.0.15", forKey: UpdateFlow.lastSeenVersionKey)
+            case .updaterStarted: defaults.set(true, forKey: HangoverAccent.updaterHasRunKey)
+            // 1.0.13 with agents off, quit while the tour was still up: the
+            // switch is the only mark that copy has.
+            case .agentsSwitchedOff: AgentsSwitch.save(false, to: defaults)
+            }
+        }
+    }
+
+    @Test(arguments: EarlierUse.allCases)
+    func anInstallThatRanBeforeAndNeverPickedKeepsPurple(mark: EarlierUse) {
+        let defaults = MemoryDefaults()
+        mark.leave(in: defaults)
+        #expect(HangoverAccent.hasRunBefore(defaults))
+        #expect(HangoverAccentChoice.earlierStart == .purple)
+        #expect(HangoverAccent.load(from: defaults) == .purple)
+    }
+
+    @Test func aNewInstallHasNotRunBefore() {
+        #expect(!HangoverAccent.hasRunBefore(MemoryDefaults()))
+    }
+
+    @Test func aNewInstallStaysOnPaperOnceItHasRun() {
+        let defaults = MemoryDefaults()
+        let (first, _, _) = Self.accentModel(defaults: defaults)
+        #expect(first.choice == .standard)
+        #expect(defaults.string(forKey: HangoverAccent.startKey) == "classic")
+
+        // The first launch goes on and leaves every mark a used copy has.
+        EarlierUse.allCases.forEach { $0.leave(in: defaults) }
+        #expect(HangoverAccent.hasRunBefore(defaults))
+
+        let (second, _, _) = Self.accentModel(defaults: defaults)
+        #expect(second.choice == .standard)
+        #expect(second.tint == .standard)
+        #expect(defaults.object(forKey: HangoverAccent.defaultsKey) == nil, "starting is not picking")
+    }
+
+    @Test(arguments: EarlierUse.allCases)
+    func anInstallThatRanBeforeHasPurpleWrittenDownOnce(mark: EarlierUse) {
+        let defaults = MemoryDefaults()
+        mark.leave(in: defaults)
+
+        let (first, _, _) = Self.accentModel(defaults: defaults)
+        #expect(first.choice == .purple)
+        #expect(first.tint.rgb?.hex == "DB34F2")
+        #expect(defaults.string(forKey: HangoverAccent.startKey) == "purple")
+        #expect(defaults.object(forKey: HangoverAccent.defaultsKey) == nil, "starting is not picking")
+
+        let (second, _, _) = Self.accentModel(defaults: defaults)
+        #expect(second.choice == .purple)
+    }
+
+    @Test func aPickWinsOverEitherStart() {
+        let used = MemoryDefaults()
+        EarlierUse.tourEnded.leave(in: used)
+        HangoverAccent.save(.standard, to: used)
+        #expect(Self.accentModel(defaults: used).0.choice == .standard)
+
+        let new = MemoryDefaults()
+        HangoverAccent.save(.purple, to: new)
+        #expect(Self.accentModel(defaults: new).0.choice == .purple)
+    }
+
+    @Test(arguments: ["purple", "classic", "a start from a newer build"])
+    func aKeptStartIsNeverWrittenOver(kept: String) {
+        let defaults = MemoryDefaults()
+        defaults.set(kept, forKey: HangoverAccent.startKey)
+        HangoverAccent.keepStart(in: defaults)
+        #expect(defaults.string(forKey: HangoverAccent.startKey) == kept)
+    }
+
+    @Test func aKeptPurpleHoldsOnAStoreWithNoOtherMark() {
+        let defaults = MemoryDefaults()
+        defaults.set("purple", forKey: HangoverAccent.startKey)
+        #expect(!HangoverAccent.hasRunBefore(defaults))
+        #expect(HangoverAccent.load(from: defaults) == .purple)
+    }
+
+    /// The app builds its own accent model, and it has to be built before
+    /// that launch leaves a mark. Both ends go through the whole app model.
+    @Test func theAppItselfStartsANewInstallOnPaper() {
+        let defaults = MemoryDefaults()
+        let model = AppModel(defaults: defaults)
+        #expect(model.accent.choice == .standard)
+        #expect(model.accentTint == .standard)
+        #expect(defaults.string(forKey: HangoverAccent.startKey) == "classic")
+        #expect(defaults.object(forKey: HangoverAccent.defaultsKey) == nil)
+    }
+
+    @Test(arguments: EarlierUse.allCases)
+    func theAppItselfKeepsAUsedInstallOnPurple(mark: EarlierUse) {
+        let defaults = MemoryDefaults()
+        mark.leave(in: defaults)
+        let model = AppModel(defaults: defaults)
+        #expect(model.accent.choice == .purple)
+        #expect(model.accentTint.rgb?.hex == "DB34F2")
+        #expect(defaults.string(forKey: HangoverAccent.startKey) == "purple")
+        #expect(defaults.object(forKey: HangoverAccent.defaultsKey) == nil)
+    }
+
+    @Test func anUnknownSavedValueOnAUsedInstallReadsAsPurple() {
+        let defaults = MemoryDefaults()
+        EarlierUse.versionNoted.leave(in: defaults)
+        defaults.set("teal", forKey: HangoverAccent.defaultsKey)
+        #expect(HangoverAccent.load(from: defaults) == .purple)
     }
 
     @Test(arguments: HangoverAccentChoice.allCases)
@@ -378,13 +502,14 @@ private func eventually(_ condition: () -> Bool) async -> Bool {
 
     // MARK: - The model
 
-    @Test func aNewModelStartsOnPurpleAndWritesNothing() {
+    @Test func aNewModelStartsOnPaperAndWritesNoPick() {
         let defaults = MemoryDefaults()
         let (accent, fake, _) = Self.accentModel(defaults: defaults, system: Self.teal)
         let model = AppModel(defaults: defaults, accent: accent)
-        #expect(model.accent.choice == .purple)
-        #expect(model.accentTint.rgb?.hex == "DB34F2")
+        #expect(model.accent.choice == .standard)
+        #expect(model.accentTint == .standard)
         #expect(defaults.object(forKey: HangoverAccent.defaultsKey) == nil)
+        #expect(defaults.string(forKey: HangoverAccent.startKey) == "classic")
         #expect(fake.reads == 0)
     }
 
@@ -602,7 +727,7 @@ private func eventually(_ condition: () -> Bool) async -> Bool {
         #expect(Self.goesAroundTheAccent("    .tint(accent.controlTint)") == nil)
         #expect(Self.goesAroundTheAccent("    .tint(.white.opacity(0.7))") == nil)
         #expect(Self.goesAroundTheAccent("    leading: .symbol(transient.symbol, transient.tint)") == nil)
-        #expect(Self.goesAroundTheAccent("    NookPomodoroLook.tint(for: round)") == nil)
+        #expect(Self.goesAroundTheAccent("    NookPomodoroLook.tint(for: round, plain: plain)") == nil)
         #expect(Self.goesAroundTheAccent("    .fill(V6Palette.paper.opacity(option == .tint ? 0.55 : 0.22))") == nil)
         #expect(Self.goesAroundTheAccent("    items: [.animatedDot, .bar, .glyph, .tint].map {") == nil)
         #expect(Self.goesAroundTheAccent("    .foregroundStyle(isOn ? .tint : .secondary)") != nil)

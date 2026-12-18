@@ -22,21 +22,21 @@ enum NookJoinText {
     }
 }
 
-/// The Join control: a small green capsule. Shared by the Join bar and the
+/// The Join control: a small capsule in the accent, paper on Default. Shared by the Join bar and the
 /// row under the agent list.
 struct NookJoinButton: View {
     let action: () -> Void
 
-    private static let tint = Color(red: 111 / 255, green: 185 / 255, blue: 130 / 255)
+    @Environment(\.hangoverAccent) private var accent
 
     var body: some View {
         Button(action: action) {
             Text(LanguageManager.shared.t("nook.calendar.join"))
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.black.opacity(0.85))
+                .foregroundStyle(accent.textOnHighlight(V6Palette.ink))
                 .padding(.horizontal, 12)
                 .frame(height: 22)
-                .background(Capsule().fill(Self.tint))
+                .background(Capsule().fill(accent.highlight(V6Palette.paper)))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

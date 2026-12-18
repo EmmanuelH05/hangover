@@ -208,7 +208,7 @@ enum OnboardingMore: String, CaseIterable, Identifiable, Sendable {
             OnboardingProof(file: "README.md", text: "over your local network"),
         ]
         case .screens: [
-            .app("Views/SettingsView.swift", "lang.t(\"settings.general.monitor\")"),
+            .app("Views/Settings/DisplaySettingsPane.swift", "lang.t(\"settings.display.everyScreen\")"),
             .nook("Views/NookSettingsPane.swift", "settings.nook.arrange.note"),
         ]
         case .sounds: [

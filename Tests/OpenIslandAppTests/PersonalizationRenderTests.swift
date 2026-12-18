@@ -105,6 +105,26 @@ struct PersonalizationRenderTests {
     }
 
     @Test
+    func templateThumbnailGlowDimsOnlyTheNeutralColor() {
+        // Everything glows the neutral running color in the subtle style.
+        #expect(PersonalizationTemplate.everything.previewGlow == .running)
+        #expect(PersonalizationTemplate.everything.nook.haloStyle == .subtle)
+        let neutral = TemplateThumbnail(template: .everything).glow
+        #expect(neutral.restOpacity == TemplateThumbnail.subtleGlowOpacity * IslandHaloRGB.neutralStrength)
+
+        // Cockpit glows the approval amber in the vivid style: full opacity.
+        #expect(PersonalizationTemplate.cockpit.previewGlow == .approval)
+        #expect(PersonalizationTemplate.cockpit.nook.haloStyle == .vivid)
+        let amber = TemplateThumbnail(template: .cockpit).glow
+        #expect(amber.restOpacity == TemplateThumbnail.vividGlowOpacity)
+
+        // Now playing glows pink in the vivid style: full opacity.
+        #expect(PersonalizationTemplate.nowPlaying.nook.haloStyle == .vivid)
+        let pink = TemplateThumbnail(template: .nowPlaying).glow
+        #expect(pink.restOpacity == TemplateThumbnail.vividGlowOpacity)
+    }
+
+    @Test
     func templateGalleryShowsTheRingTheBadgeTheUndoLinkAndTheNote() throws {
         let size = CGSize(width: 520, height: 800)
         let rest = try renderPNG("template-gallery-rest", size: size, padding: 16) {

@@ -10,12 +10,21 @@ enum AgentGridCellState: Equatable {
     case waiting
 }
 
-/// One cell in the closed-island agents grid. `.session` carries the agent
-/// tool's brand color and its current state. `.overflow` is a single trailing
+/// One cell in the closed-island agents grid. `.session` carries the tile's
+/// color and the session's current state. `.overflow` is a single trailing
 /// cell shown when there are more sessions than the grid can display.
 enum AgentGridCell: Equatable {
     case session(color: Color, state: AgentGridCellState)
     case overflow(Int)
+
+    /// A session's tile in the color its state asks for: the approval color
+    /// while it waits, the resting gray otherwise (D89).
+    static func tile(_ state: AgentGridCellState) -> AgentGridCell {
+        .session(
+            color: state == .waiting ? IslandDesignPalette.Status.waitingForApproval : IslandDesignPalette.Neutral.rest,
+            state: state
+        )
+    }
 }
 
 /// Concrete payload for the closed island's right slot. The `AppModel`
@@ -444,8 +453,18 @@ struct V6ClosedPill: View {
     /// False freezes the visualizer, the GIF and the bars, for when the pill
     /// is hidden behind the opened island.
     var isLive: Bool = true
+    /// Another display's pill while an agent waits elsewhere: one filled dot
+    /// in this color leads the right wing. Nil draws and measures as before.
+    var attentionDot: Color? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static let attentionDotDiameter: CGFloat = 6
+    static let attentionDotGap: CGFloat = 5
+    /// What the dot and the gap after it take from the right wing.
+    static let attentionDotWidth: CGFloat = attentionDotDiameter + attentionDotGap
+
+    private var dotWidth: CGFloat { attentionDot == nil ? 0 : Self.attentionDotWidth }
 
     /// The right-side extra, unless an agent is waiting and has a slot to show.
     private var shownRightExtra: NookSideSlotContent? {
@@ -510,7 +529,7 @@ struct V6ClosedPill: View {
     /// notch, which means the two wings must grow alike or one side's
     /// words slide under the notch: both take the larger need, capped.
     var macbookWingGrowth: CGFloat {
-        min(Self.maxWingGrowth, max(leadingNeed, trailingNeed))
+        min(Self.maxWingGrowth, max(leadingNeed, trailingNeed + dotWidth))
     }
 
     /// How much the right wing grows as drawn: the shared amount on a
@@ -550,13 +569,16 @@ struct V6ClosedPill: View {
             let labelWidth = label.map { V6CenterLabelView.intrinsicWidth(of: $0) } ?? 0
             let rightWidth = rightSlot.map { V6RightSlotView.intrinsicWidth(of: $0) } ?? 0
             let labelBlock = label == nil ? 0 : 6 + labelWidth
-            let rightBlock: CGFloat
+            var rightBlock: CGFloat
             if showsActivityOnRight {
                 rightBlock = Self.innerGap + Self.externalMediaSideWidth + trailingGrowth
             } else if let extra = shownRightExtra {
                 rightBlock = Self.innerGap + NookSideSlotView.width(of: extra)
             } else {
                 rightBlock = rightSlot == nil ? 0 : Self.innerGap + rightWidth
+            }
+            if attentionDot != nil {
+                rightBlock += (rightBlock == 0 ? Self.innerGap : 0) + Self.attentionDotWidth
             }
             return max(minWidth, pad * 2 + glyphWidth + labelBlock + rightBlock)
         case .macbook:
@@ -587,7 +609,11 @@ struct V6ClosedPill: View {
     }
 
     /// The wing as drawn: its own width plus what its words or chips need.
-    private var drawnTrailingWingWidth: CGFloat { trailingWingWidth + trailingGrowth }
+    /// On a MacBook the shared growth already counts the dot, which the wing's
+    /// own content does not get.
+    private var drawnTrailingWingWidth: CGFloat {
+        trailingWingWidth + trailingGrowth - (layout == .macbook ? dotWidth : 0)
+    }
 
     // MARK: Content
 
@@ -688,6 +714,14 @@ struct V6ClosedPill: View {
 
                 Spacer(minLength: spacerMinLength)
 
+                if let attentionDot {
+                    Circle()
+                        .fill(attentionDot)
+                        .frame(width: Self.attentionDotDiameter, height: Self.attentionDotDiameter)
+                        .padding(.trailing, Self.attentionDotGap)
+                        .transition(.opacity)
+                }
+
                 if let right = rightContent {
                     rightView(right)
                         .id(right.identity)
@@ -770,6 +804,7 @@ extension V6ClosedPill: Equatable {
             && lhs.rightExtra == rhs.rightExtra
             && lhs.drawsBackground == rhs.drawsBackground
             && lhs.isLive == rhs.isLive
+            && lhs.attentionDot == rhs.attentionDot
     }
 }
 

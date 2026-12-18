@@ -96,6 +96,18 @@ struct DemoSafetyTests {
         #expect(media.lastError == nil, "no adapter was looked for")
     }
 
+    /// A started speaker list reads the Mac's outputs at once, and a Mac
+    /// has at least its own speakers. An empty list with nothing picked
+    /// means the list, and the whole `start()` that starts it, never ran.
+    @Test func aFixtureWithMusicPlayingLeavesTheSoundHardwareAlone() {
+        let fixture = DemoFixture.showingMusic()
+        defer { fixture.remove() }
+
+        #expect(fixture.nook.closedMediaActivity?.isPlaying == true, "the music is live")
+        #expect(fixture.nook.audioOutputs.devices.isEmpty)
+        #expect(fixture.nook.audioOutputs.currentID == nil)
+    }
+
     @Test(.noNewWindows) func theDesignKitIsOffAndKeepsEveryFileInTheSessionsFolder() async throws {
         let fixture = DemoFixture()
         defer { fixture.remove() }

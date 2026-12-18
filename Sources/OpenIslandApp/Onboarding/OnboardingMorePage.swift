@@ -75,8 +75,7 @@ struct OnboardingMorePage: View {
                     OnboardingPillArt(
                         width: 150,
                         height: 28,
-                        glow: OnboardingStyle.finished,
-                        glowStrength: 0.6,
+                        glow: nil,
                         left: .nothing,
                         right: .battery
                     )

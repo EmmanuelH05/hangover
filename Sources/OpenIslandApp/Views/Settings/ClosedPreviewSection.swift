@@ -199,7 +199,7 @@ struct ClosedPreviewSection: View {
         }
     }
 
-    /// An agent finishing: the green flash plays once. A waiting agent would
+    /// An agent finishing: the flash plays once. A waiting agent would
     /// hide it (waiting outranks the flash), so the preview moves to idle.
     private func playDoneFlash() {
         withMotion(Motion.contentSwap) {
@@ -252,15 +252,11 @@ struct ClosedPreviewSection: View {
     // MARK: - What the pill shows
 
     private var previewAgentCells: [AgentGridCell] {
-        // Three Claude sessions, with one waiting when the preview mode is
-        // `waiting` so the breathing tile is visible in the live preview.
-        let claude = Color(hex: AgentTool.claudeCode.brandColorHex) ?? .white
+        // Three sessions, with one waiting when the preview mode is
+        // `waiting`, which shows the breathing tile in the live preview.
         let waitingIdx = previewMode == .waiting ? 1 : -1
         return (0..<3).map { idx in
-            if idx == waitingIdx {
-                return .session(color: claude, state: .waiting)
-            }
-            return .session(color: claude, state: .running)
+            .tile(idx == waitingIdx ? .waiting : .running)
         }
     }
 

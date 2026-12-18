@@ -105,6 +105,7 @@ private struct NookDesignLinkRow: View {
     let height: CGFloat
     let showsHost: Bool
     @Environment(\.nookDesignIsStill) private var isStill
+    @Environment(\.hangoverAccent) private var accent
 
     var body: some View {
         let lang = LanguageManager.shared
@@ -114,7 +115,7 @@ private struct NookDesignLinkRow: View {
             HStack(spacing: 6) {
                 Image(systemName: link.isFavorite ? "star.fill" : "link")
                     .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(link.isFavorite ? Color.yellow : Color.white.opacity(0.35))
+                    .foregroundStyle(link.isFavorite ? accent.highlight(V6Palette.paper) : Color.white.opacity(0.35))
                     .frame(width: 12)
                     .accessibilityHidden(true)
                 Text(link.name)
@@ -149,7 +150,7 @@ private struct NookDesignLinkRow: View {
         if kit.justCopiedID == link.id {
             Image(systemName: "checkmark")
                 .font(.system(size: 9.5, weight: .bold))
-                .foregroundStyle(.green)
+                .foregroundStyle(IslandDesignPalette.Neutral.live)
                 .transition(.opacity)
         } else if let address = link.address, let figma = NookDesignLinkRules.figma(for: address) {
             NookDesignFigmaLabel(kind: figma.kind, isCompact: !showsHost)

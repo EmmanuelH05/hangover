@@ -352,7 +352,7 @@ struct UpdateFlowAppModelTests {
 
         model.handleAgentHotkey(.deny)
         #expect(model.updateFlow.closedMark == .ready)
-        #expect(model.nookRightSlotContent == .notice("Update ready"))
+        #expect(model.nookRightSlotContent(for: model.activeAppearanceProfile) == .notice("Update ready"))
         #expect(model.updateCardHeight == UpdateCardLayout.pageHeight(for: .ready(version: "1.0.14")))
 
         model.updateFlow.reconsider(now: Date.now.addingTimeInterval(UpdateFlow.askAgainAfter))

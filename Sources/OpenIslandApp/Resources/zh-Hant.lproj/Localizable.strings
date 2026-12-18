@@ -17,7 +17,6 @@
 
 /* Settings - General */
 "settings.general.launchAtLogin" = "登入時開啟";
-"settings.general.monitor" = "顯示器";
 "settings.general.automatic" = "自動";
 "settings.general.behavior" = "行為";
 "settings.general.hideFullscreen" = "全螢幕時隱藏";
@@ -144,10 +143,18 @@
 
 /* Settings - Display */
 "settings.display.monitor" = "顯示器";
-"settings.display.position" = "顯示位置";
 "settings.display.diagnostics" = "診斷";
 "settings.display.currentScreen" = "目前螢幕";
 "settings.display.layoutMode" = "版面模式";
+"settings.display.everyScreen" = "每個螢幕";
+"settings.display.everyScreen.note" = "每個顯示器上都有一個動態島。";
+"settings.display.activeScreen" = "你正在使用的螢幕";
+"settings.display.activeScreen.note" = "動態島會移到滑鼠指標所在的顯示器。";
+"settings.display.automatic.note" = "MacBook 瀏海螢幕；闔上螢幕時使用主顯示器。";
+"settings.display.row.notch" = "有瀏海 · %d × %d";
+"settings.display.row.noNotch" = "無瀏海 · %d × %d";
+"settings.display.row.unplugged" = "未連接。恢復連接前，動態島使用「自動」。";
+"settings.display.displayCount" = "%d 個顯示器";
 
 /* Settings - Sound */
 "settings.sound.notifications" = "通知音效";
@@ -365,7 +372,7 @@
 "settings.appearance.nook.reclaim.title" = "Agent 收回右側";
 "settings.appearance.nook.reclaim.note" = "當 Agent 需要你回應時，它的標記會取代 GIF，直到你處理。";
 "settings.appearance.nook.dot.title" = "封面上的 Agent 狀態點";
-"settings.appearance.nook.dot.note" = "Agent 執行時為藍色，等待你時為橘色。";
+"settings.appearance.nook.dot.note" = "Agent 執行時為白色，等待你時為橘色。";
 "settings.appearance.nook.track.title" = "在中央標籤顯示曲目名稱";
 "settings.appearance.nook.track.note" = "以歌曲名稱取代 Agent 標籤。等待中的 Agent 仍會優先顯示。";
 "settings.appearance.nook.notices.title" = "計時器與提示";
@@ -429,7 +436,7 @@
 "nook.timer.pomodoro.settings.rounds" = "長休息前的專注輪數：%d";
 "nook.timer.pomodoro.settings.note" = "在計時器卡片上開始番茄鐘。各輪會依序進行，直到你停止。休息期間會照常顯示 Agent 的完成提示。";
 "settings.appearance.nook.halo.title" = "05 · 狀態光暈";
-"settings.appearance.nook.halo.note" = "收起狀態的島周圍的柔和光暈。預設配色下，Agent 需要批准時為橘色，提問時為黃色，完成時閃一下綠色，執行時是淡淡的藍色；計時器、充電和行程提示則使用各自的顏色。可以在下方選擇主題或自己的顏色。";
+"settings.appearance.nook.halo.note" = "收起狀態的島周圍的柔和光暈。預設配色下，Agent 需要批准時為橘色，提問時為黃色，工作時、完成時、計時器和充電時為白色，行程提示則使用行事曆的顏色。可以在下方選擇主題或自己的顏色。";
 "settings.appearance.nook.halo.off" = "關";
 "settings.appearance.nook.halo.subtle" = "柔和";
 "settings.appearance.nook.halo.vivid" = "鮮明";
@@ -1256,14 +1263,14 @@
 "settings.appearance.stage.moment.openNook" = "Nook 頁";
 "settings.appearance.stage.caption.idle" = "沒有需要你處理的事。島靜靜停在螢幕頂部。";
 "settings.appearance.stage.caption.working" = "一個 Agent 開始工作，活動條隨之跳動。";
-"settings.appearance.stage.caption.working.glow" = "淡淡的藍色光暈表示工作正在進行。";
+"settings.appearance.stage.caption.working.glow" = "淡淡的光暈表示工作正在進行。";
 "settings.appearance.stage.caption.working.noGlow" = "此配置沒有光暈。";
 "settings.appearance.stage.caption.approval" = "一個 Agent 停下來等待你的批准。";
 "settings.appearance.stage.caption.approval.noGlow" = "島會顯示等待狀態。此配置沒有光暈。";
 "settings.appearance.stage.caption.approval.subtle" = "柔和的橘色光暈會一直呼吸，直到你回應。";
 "settings.appearance.stage.caption.approval.vivid" = "鮮明的橘色光暈會一直呼吸，直到你回應。";
 "settings.appearance.stage.caption.finished" = "Agent 完成了工作。";
-"settings.appearance.stage.caption.finished.flash" = "光暈閃一下綠色。";
+"settings.appearance.stage.caption.finished.flash" = "光暈閃一下。";
 "settings.appearance.stage.caption.finished.noFlash" = "此配置不會閃爍。";
 "settings.appearance.stage.caption.music" = "Agent 工作時音樂開始播放。";
 "settings.appearance.stage.caption.music.off" = "此配置不讓音樂出現在收起的島上。";
@@ -1603,7 +1610,7 @@
 "settings.appearance.nook.leftSlot.note.nookOnly" = "收起狀態下島左側顯示的內容。音樂、計時器或提示仍會暫時佔用。";
 "settings.appearance.nook.halo.note.nookOnly" = "收起狀態的島周圍的柔和光暈。播放音樂時跟隨專輯的顏色；計時器、充電和行程提示則使用各自的顏色。可以在下方選擇主題或自己的顏色。";
 "settings.appearance.accent.title" = "06 · 強調色";
-"settings.appearance.accent.note" = "已選取、已勾選或已打開的內容所用的顏色：選取框和勾號、播放進度列、行事曆中的今天，以及主要按鈕。所有顯示器共用一個選擇。「經典」保持 Hangover 原本的樣子，「系統」跟隨 macOS 系統設定中的強調色。";
+"settings.appearance.accent.note" = "已選取、已勾選或已打開的內容所用的顏色：選取框和勾號、播放進度列、行事曆中的今天，以及主要按鈕。所有顯示器共用一個選擇。「經典」是紙色，「系統」跟隨 macOS 系統設定中的強調色。";
 "settings.appearance.accent.choice.classic" = "經典";
 "settings.appearance.accent.choice.system" = "系統";
 "settings.appearance.accent.choice.blue" = "藍色";
@@ -1781,7 +1788,7 @@
 "onboarding.more.phone.note" = "它預設關閉。它透過本地網路與你自己的裝置通訊，這些流量沒有加密。";
 "onboarding.more.screens.title" = "選擇它所在的螢幕";
 "onboarding.more.screens.text" = "Hangover 會替你選一個螢幕。有多個螢幕時，你可以固定在想要的那個。每個顯示器各有自己的版面。";
-"onboarding.more.screens.where" = "設定，一般標籤，顯示器";
+"onboarding.more.screens.where" = "設定，顯示標籤，顯示器";
 "onboarding.more.sounds.title" = "聲音，和一個靜音開關";
 "onboarding.more.sounds.text" = "計時結束和其他提醒時，Hangover 會播放聲音。靜音開關可以一次關掉全部。";
 "onboarding.more.sounds.where" = "設定，聲音標籤，靜音";

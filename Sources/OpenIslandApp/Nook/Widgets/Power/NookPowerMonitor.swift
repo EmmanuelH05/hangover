@@ -117,7 +117,7 @@ final class NookPowerMonitor {
             nook?.showTransient(
                 symbol: "bolt.fill",
                 text: "Charging · \(state.percent)%",
-                tint: .green,
+                tint: .white,
                 level: state.percent
             )
         } else {

@@ -394,7 +394,7 @@ struct AppearanceSettingsPane: View {
         switch slot {
         case .agents: .bars(mode)
         case .count: .agentSlot(.count(3))
-        case .grid: .agentSlot(.agents(Array(repeating: .session(color: .orange, state: .running), count: 3)))
+        case .grid: .agentSlot(.agents(Array(repeating: AgentGridCell.tile(.running), count: 3)))
         case .date: .date(Calendar.current.component(.day, from: Date()))
         case .battery: .battery(percent: 82, isCharging: false)
         case .countdown: .countdown("42m")
@@ -678,7 +678,6 @@ struct SessionListPreviewSamples {
                 detail: lang.t("settings.appearance.preview.approveShellCommand"),
                 agent: "Codex",
                 agentShort: "codex",
-                agentColor: Color(hex: AgentTool.codex.brandColorHex) ?? Color(red: 0.55, green: 0.72, blue: 1.0),
                 project: "open-island",
                 branch: "v8-design",
                 prompt: lang.t("settings.appearance.preview.promptImplementPlan"),
@@ -694,7 +693,6 @@ struct SessionListPreviewSamples {
                 detail: lang.t("settings.appearance.preview.waitingForAnswer"),
                 agent: "Claude",
                 agentShort: "claude",
-                agentColor: Color(hex: AgentTool.claudeCode.brandColorHex) ?? Color(red: 0.9, green: 0.55, blue: 0.34),
                 project: "open-island",
                 branch: "main",
                 prompt: lang.t("settings.appearance.preview.promptChooseNotificationCopy"),
@@ -710,7 +708,6 @@ struct SessionListPreviewSamples {
                 detail: lang.t("settings.appearance.preview.editingSessionListPreview"),
                 agent: "Cursor",
                 agentShort: "cursor",
-                agentColor: Color(hex: AgentTool.cursor.brandColorHex) ?? Color(red: 0.62, green: 0.66, blue: 1.0),
                 project: "website",
                 branch: "main",
                 prompt: lang.t("settings.appearance.preview.promptTightenSettingsUI"),
@@ -726,7 +723,6 @@ struct SessionListPreviewSamples {
                 detail: lang.t("settings.appearance.preview.replyAvailable"),
                 agent: "Gemini",
                 agentShort: "gemini",
-                agentColor: Color(hex: AgentTool.geminiCLI.brandColorHex) ?? Color(red: 0.45, green: 0.78, blue: 1.0),
                 project: "docs",
                 branch: "main",
                 prompt: lang.t("settings.appearance.preview.promptSummarizeDesignBundle"),
@@ -742,7 +738,6 @@ struct SessionListPreviewSamples {
                 detail: lang.t("settings.appearance.preview.completedEarlier"),
                 agent: "Codex",
                 agentShort: "codex",
-                agentColor: Color(hex: AgentTool.codex.brandColorHex) ?? Color(red: 0.55, green: 0.72, blue: 1.0),
                 project: "open-island",
                 branch: nil,
                 prompt: nil,
@@ -824,7 +819,6 @@ struct AppearanceSessionPreviewItem: Identifiable, Equatable {
     let detail: String
     let agent: String
     let agentShort: String
-    let agentColor: Color
     let project: String
     let branch: String?
     let prompt: String?
@@ -872,9 +866,8 @@ private struct SettingsPreviewWallpaper: View {
         ZStack {
             LinearGradient(
                 colors: [
-                    Color(red: 60.0 / 255.0, green: 35.0 / 255.0, blue: 68.0 / 255.0),
-                    Color(red: 95.0 / 255.0, green: 46.0 / 255.0, blue: 88.0 / 255.0),
-                    Color(red: 168.0 / 255.0, green: 81.0 / 255.0, blue: 122.0 / 255.0),
+                    Color(red: 28 / 255, green: 28 / 255, blue: 31 / 255),
+                    Color(red: 44 / 255, green: 44 / 255, blue: 48 / 255),
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -1073,7 +1066,7 @@ struct SessionListPanelPreview: View, Equatable {
                     count: runningCount,
                     title: lang.t("island.sessionOverview.running"),
                     compactTitle: lang.t("island.sessionOverview.runningCompact"),
-                    tint: IslandDesignPalette.Status.running,
+                    tint: IslandDesignPalette.Neutral.rest,
                     compact: compact
                 )
             }
@@ -1274,13 +1267,12 @@ private struct SessionListLivePreviewRow: View {
     private var agentChip: some View {
         Text(item.agentShort)
             .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-            .foregroundStyle(item.agentColor)
+            .foregroundStyle(IslandDesignPalette.Neutral.rest)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(item.agentColor.opacity(0.13), in: Capsule())
-            .overlay(Capsule().stroke(item.agentColor.opacity(0.35), lineWidth: 1))
+            .overlay(Capsule().stroke(IslandDesignPalette.Neutral.rest.opacity(0.35), lineWidth: 1))
     }
 
     private func sideBadge(_ text: String) -> some View {
@@ -1425,11 +1417,11 @@ private struct CountBadgePreview: View {
 
 private struct AgentsMiniGridPreview: View {
     var body: some View {
-        let claude = Color(hex: AgentTool.claudeCode.brandColorHex) ?? .white
+        // The closed island's agent tiles are one gray, whatever the tool.
         HStack(spacing: 2) {
             ForEach(0..<3, id: \.self) { _ in
                 RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                    .fill(claude)
+                    .fill(IslandDesignPalette.Neutral.rest)
                     .frame(width: 8, height: 8)
             }
         }
@@ -1450,13 +1442,14 @@ private struct StateIndicatorPreview: View {
         .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(option == .tint ? Color(hex: AgentTool.codex.brandColorHex)?.opacity(0.22) ?? Color.white.opacity(0.08) : Color.clear)
+                .fill(option == .tint ? IslandDesignPalette.Status.running.opacity(0.22) : Color.clear)
         )
     }
 
     @ViewBuilder
     private var indicator: some View {
-        let color = Color(hex: AgentTool.codex.brandColorHex) ?? V6Palette.paper
+        // A working agent's color, as the island's own rows draw it.
+        let color = IslandDesignPalette.Status.running
         switch option {
         case .animatedDot:
             Circle()
@@ -1528,8 +1521,8 @@ private struct SessionGroupPreview: View {
                 groupBlock(width: 52)
                 groupBlock(width: 70)
             case .agent:
-                agentBlock(color: Color(hex: AgentTool.claudeCode.brandColorHex) ?? .white)
-                agentBlock(color: Color(hex: AgentTool.codex.brandColorHex) ?? .white)
+                agentBlock(color: IslandDesignPalette.Neutral.rest)
+                agentBlock(color: IslandDesignPalette.Neutral.rest)
             case .project:
                 groupBlock(width: 76)
                 groupBlock(width: 46)
@@ -1585,7 +1578,7 @@ private struct SessionSortPreview: View {
         switch option {
         case .attention:
             return [
-                ("!", 62, Color(hex: AgentTool.claudeCode.brandColorHex) ?? .white),
+                ("!", 62, IslandDesignPalette.Neutral.rest),
                 ("2", 48, V6Palette.paper.opacity(0.28)),
                 ("3", 58, V6Palette.paper.opacity(0.2)),
             ]

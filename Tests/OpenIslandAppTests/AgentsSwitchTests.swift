@@ -225,11 +225,11 @@ struct AgentsSwitchTests {
 
         #expect(model.islandClosedMode == .idle)
         #expect(model.islandClosedSpotlight == nil)
-        #expect(model.islandClosedLabel() == nil)
-        #expect(model.islandClosedRightSlotContent() == nil)
+        #expect(model.islandClosedLabel(for: model.activeAppearanceProfile) == nil)
+        #expect(model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) == nil)
         #expect(model.islandSlotContent(for: .count) == nil)
         #expect(model.islandSlotContent(for: .agents) == nil)
-        #expect(model.nookAgentStatusTint == nil)
+        #expect(model.nookAgentStatusTint(for: model.activeAppearanceProfile) == nil)
         // Neither side shows a choice that is the agents', and the left
         // side has no bars to fall back to. The slot is named here: the
         // saved one comes from settings a test must not depend on.

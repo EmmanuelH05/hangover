@@ -122,11 +122,15 @@ import Testing
         #expect(NookPomodoroLook.symbol(for: Self.state(.work, 73)) == "50.circle.fill")
         #expect(NookPomodoroLook.symbol(for: Self.state(.shortBreak, 2)) == "cup.and.saucer.fill")
         #expect(NookPomodoroLook.symbol(for: Self.state(.longBreak, 4)) == "cup.and.saucer.fill")
+    }
 
-        #expect(NookPomodoroLook.tint(for: nil) == NookPomodoroLook.workTint)
-        #expect(NookPomodoroLook.tint(for: Self.state(.work, 2)) == NookPomodoroLook.workTint)
-        #expect(NookPomodoroLook.tint(for: Self.state(.shortBreak, 2)) == NookPomodoroLook.breakTint)
-        #expect(NookPomodoroLook.tint(for: Self.state(.longBreak, 4)) == NookPomodoroLook.longBreakTint)
+    @Test func everyRoundTintIsTheNeutralLiveColor() {
+        let live = IslandDesignPalette.Neutral.live
+        #expect(NookPomodoroLook.roundTint == live)
+        for round in [Self.state(.work, 2), Self.state(.shortBreak, 2), Self.state(.longBreak, 4)] {
+            #expect(NookPomodoroLook.tint(for: round, plain: .red) == live)
+        }
+        #expect(NookPomodoroLook.tint(for: nil, plain: .red) == .red)
     }
 
     @Test func everyNumberedSymbolTheRoundsCanReachExists() {
@@ -311,7 +315,7 @@ import Testing
         // Starting is the user's own click and says nothing.
         #expect(nook.transient == nil)
         #expect(nook.isFocusModeActive)
-        #expect(nook.closedActivity(for: preferences)?.leading == .symbol("1.circle.fill", NookPomodoroLook.workTint))
+        #expect(nook.closedActivity(for: preferences)?.leading == .symbol("1.circle.fill", NookPomodoroLook.roundTint))
 
         nook.timer.skipPomodoroPhase()
         // The long break when a set is one round, the short one otherwise.
@@ -337,13 +341,13 @@ import Testing
         let onBreak = NookClosedActivity.resolve(
             transient: nil,
             timerText: "04:59",
-            timerLeading: .symbol("cup.and.saucer.fill", NookPomodoroLook.breakTint),
+            timerLeading: .symbol("cup.and.saucer.fill", NookPomodoroLook.roundTint),
             media: nil,
             preferences: NookDisplayPreferences()
         )
 
-        #expect(plain?.leading == .symbol("timer", .orange))
-        #expect(onBreak?.leading == .symbol("cup.and.saucer.fill", NookPomodoroLook.breakTint))
+        #expect(plain?.leading == .symbol("timer", IslandDesignPalette.Neutral.live))
+        #expect(onBreak?.leading == .symbol("cup.and.saucer.fill", NookPomodoroLook.roundTint))
         #expect(onBreak?.trailing == .text("04:59"))
     }
 

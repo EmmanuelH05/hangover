@@ -15,14 +15,17 @@ enum NookTrayAllFilesLayout {
     /// One roomy tile: its icon, the gap and one line of its name.
     static let tileHeight: CGFloat = 56
     static let rowSpacing: CGFloat = 8
-    static let columnSpacing: CGFloat = 6
-    /// Eight a row at the widest island (O3); a narrower island holds fewer,
-    /// the large card's rule.
+    static let columnSpacing = NookTrayRowLayout.spacing
+    /// Eight a row at the widest island (O3), which leaves a name of a dozen
+    /// letters whole; a narrower island holds fewer, the large card's rule.
     static let maxColumns = 8
     static let rowsInView = 3
-    static let scrollBarWidth: CGFloat = 4
+    /// As thick as every tray scroll bar.
+    static let scrollBarWidth = NookScrollBarRules.thickness
     /// Between the grid and the scroll bar.
     static let scrollBarGap: CGFloat = 10
+    /// Room around the grid for the ring of a chosen file.
+    static let ringRoom = NookTrayTileRing.reach
 
     /// The room for the rows in view.
     static var bodyHeight: CGFloat {
@@ -43,6 +46,13 @@ enum NookTrayAllFilesLayout {
         return min(maxColumns, NookTrayRowLayout.slots(width: room, tileWidth: NookTrayTileMetrics.roomy.width))
     }
 
+    /// The tile for one of `columns` columns beside the scroll bar: a roomy
+    /// tile as wide as its column, which gives a name the whole column.
+    static func tileMetrics(forWidth width: CGFloat, columns: Int) -> NookTrayTileMetrics {
+        let room = width - scrollBarGap - scrollBarWidth
+        return NookTrayTileMetrics.roomy.widened(to: NookTrayRowLayout.columnWidth(width: room, columns: columns))
+    }
+
     /// The height of all the rows together, which is what the scroll bar
     /// measures the view against.
     static func contentHeight(forFileCount count: Int, columns: Int) -> CGFloat {
@@ -57,11 +67,11 @@ enum NookTrayAllFilesLayout {
     /// shows.
     static func thumb(contentHeight: CGFloat, viewHeight: CGFloat, offset: CGFloat) -> (height: CGFloat, top: CGFloat)? {
         guard contentHeight > viewHeight + 0.5, viewHeight > 0 else { return nil }
-        let thumbHeight = max(16, viewHeight * viewHeight / contentHeight)
-        let travel = viewHeight - thumbHeight
-        let reach = contentHeight - viewHeight
-        let fraction = min(1, max(0, offset / reach))
-        return (thumbHeight, travel * fraction)
+        let thumbHeight = NookScrollBarRules.thumbLength(track: viewHeight, visible: viewHeight, content: contentHeight)
+        let top = NookScrollBarRules.thumbStart(
+            track: viewHeight, thumbLength: thumbHeight, offset: offset, reach: contentHeight - viewHeight
+        )
+        return (thumbHeight, top)
     }
 }
 
@@ -71,6 +81,8 @@ enum NookTrayAllFilesLayout {
 struct NookTrayAllFilesStrip: View {
     let tray: NookTrayStore
     @State private var offset: CGFloat = 0
+    /// The way to the scroll view, which the bar moves.
+    @State private var handle = NookScrollHandle()
     @Environment(\.nookDrawsStill) private var drawsStill
 
     private typealias Layout = NookTrayAllFilesLayout
@@ -131,31 +143,39 @@ struct NookTrayAllFilesStrip: View {
 
     private var fileList: some View {
         GeometryReader { proxy in
-            fileList(columns: Layout.columns(forWidth: proxy.size.width))
+            let columns = Layout.columns(forWidth: proxy.size.width)
+            fileList(columns: columns, tile: Layout.tileMetrics(forWidth: proxy.size.width, columns: columns))
         }
         .frame(height: Layout.bodyHeight)
     }
 
-    private func fileList(columns: Int) -> some View {
+    private func fileList(columns: Int, tile: NookTrayTileMetrics) -> some View {
         let content = Layout.contentHeight(forFileCount: tray.items.count, columns: columns)
         let thumb = NookScrollOffset.isTracked
             ? Layout.thumb(contentHeight: content, viewHeight: Layout.bodyHeight, offset: offset)
             : nil
         return HStack(alignment: .top, spacing: Layout.scrollBarGap) {
+            // Either way the grid is cut a ring's reach outside the tiles,
+            // which leaves the ring of a chosen file in the first column or
+            // the top row whole, and takes no more room in the layout.
             if drawsStill {
                 // A picture of the strip cannot draw a scroll view's
                 // contents, which leaves it at the top, clipped.
-                tiles(columns: columns)
-                    .frame(height: Layout.bodyHeight, alignment: .top)
+                tiles(columns: columns, tile: tile)
+                    .padding(Layout.ringRoom)
+                    .frame(height: Layout.bodyHeight + Layout.ringRoom * 2, alignment: .top)
                     .clipped()
+                    .padding(-Layout.ringRoom)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
-                    tiles(columns: columns)
+                    tiles(columns: columns, tile: tile).nookScrollMarker(handle)
+                        .padding(Layout.ringRoom)
                 }
                 .nookScrollOffset(.vertical, into: $offset)
+                .padding(-Layout.ringRoom)
             }
             if let thumb {
-                scrollBar(thumb)
+                scrollBar(thumb, reach: content - Layout.bodyHeight)
             }
         }
         .frame(height: Layout.bodyHeight)
@@ -163,7 +183,7 @@ struct NookTrayAllFilesStrip: View {
 
     /// Every file in rows of `columns`, the last row's gaps kept to hold its
     /// tiles in their columns. Lazy: only the rows in view are built.
-    private func tiles(columns: Int) -> some View {
+    private func tiles(columns: Int, tile: NookTrayTileMetrics) -> some View {
         let rows = stride(from: 0, to: tray.items.count, by: columns).map {
             Array(tray.items[$0..<min($0 + columns, tray.items.count)])
         }
@@ -171,7 +191,7 @@ struct NookTrayAllFilesStrip: View {
             ForEach(rows.indices, id: \.self) { index in
                 HStack(alignment: .top, spacing: Layout.columnSpacing) {
                     ForEach(rows[index]) { item in
-                        NookTrayTile(store: tray, item: item, metrics: .roomy)
+                        NookTrayTile(store: tray, item: item, metrics: tile)
                             .frame(maxWidth: .infinity)
                     }
                     ForEach(0..<(columns - rows[index].count), id: \.self) { _ in
@@ -183,15 +203,16 @@ struct NookTrayAllFilesStrip: View {
         }
     }
 
-    private func scrollBar(_ thumb: (height: CGFloat, top: CGFloat)) -> some View {
-        RoundedRectangle(cornerRadius: 2)
-            .fill(Color.white.opacity(0.06))
-            .frame(width: Layout.scrollBarWidth)
-            .overlay(alignment: .top) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.white.opacity(0.35))
-                    .frame(height: thumb.height)
-                    .offset(y: thumb.top)
-            }
+    /// The bar beside the grid. A drag on its thumb or a press on its track
+    /// moves the grid (`NookScrollBar`).
+    private func scrollBar(_ thumb: (height: CGFloat, top: CGFloat), reach: CGFloat) -> some View {
+        NookScrollBar(
+            axis: .vertical,
+            track: Layout.bodyHeight,
+            thumbLength: thumb.height,
+            thumbStart: thumb.top,
+            reach: reach,
+            handle: handle
+        )
     }
 }

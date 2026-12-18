@@ -19,8 +19,8 @@ struct IslandHaloPalette: Equatable, Hashable, Sendable {
     var question: IslandHaloRGB = .question
     var completed: IslandHaloRGB = .completed
     var running: IslandHaloRGB = .running
-    /// Nil leaves each notice the color it comes with: orange for a timer,
-    /// green for the charger, the calendar's color for an event.
+    /// Nil leaves each notice the color it comes with: white for a timer and
+    /// for the charger, the calendar's color for an event.
     var notice: IslandHaloRGB?
     /// The glow while music plays when the album art is not used or has no
     /// clear color. Nil shows no glow then.
@@ -28,8 +28,18 @@ struct IslandHaloPalette: Equatable, Hashable, Sendable {
     /// The album art's color wins while music plays.
     var musicUsesArtwork = true
 
-    /// The colors the halo had before they could be chosen.
+    /// The default colors.
     static let standard = IslandHaloPalette()
+
+    /// The default before the color pass, kept to recognise a saved copy of
+    /// it. A palette saved with exactly these colors reads back as
+    /// `standard`.
+    static let legacyStandard = IslandHaloPalette(
+        approval: .approval,
+        question: .question,
+        completed: .legacyCompleted,
+        running: .legacyRunning
+    )
 
     /// Shown in a color well while the palette holds no color for a moment.
     static let suggestedNotice = IslandHaloRGB.rgb255(255, 159, 10)
@@ -138,6 +148,8 @@ extension IslandHaloPalette {
         // Album art off with no color of its own would glow nothing while
         // Settings shows a color well: the starter color fills the gap.
         if !musicUsesArtwork, music == nil { music = Self.suggestedMusic }
+        // A copy of the old default was never a choice: it moves to the new one.
+        if self == Self.legacyStandard { self = .standard }
     }
 }
 
@@ -151,7 +163,7 @@ struct IslandHaloColors: Equatable, Hashable, Sendable {
     var singleColor = IslandHaloColors.defaultSingleColor
 
     /// What the one-color well holds before the user picks.
-    static let defaultSingleColor = IslandHaloRGB.running
+    static let defaultSingleColor = IslandHaloRGB.legacyRunning
     static let standard = IslandHaloColors()
 
     /// What the halo draws with.

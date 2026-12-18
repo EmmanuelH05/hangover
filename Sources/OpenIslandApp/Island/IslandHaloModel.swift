@@ -59,13 +59,26 @@ struct IslandHaloRGB: Equatable, Hashable, Sendable {
         IslandHaloRGB(hex: hex) ?? self
     }
 
-    // The standard status colors, from IslandDesignPalette. Approval uses
-    // the aggregate orange, not the palette's pink, which reads better as a
-    // glow. The user's own colors live in `IslandHaloPalette`.
+    // The standard glow colors. Working and finished share one near-white
+    // neutral that glows faintly (see `glowStrength`). Approval uses the
+    // aggregate orange, not the palette's pink, which reads better as a
+    // glow. The old blue and green stay as `legacyRunning` and
+    // `legacyCompleted`. The user's own colors live in `IslandHaloPalette`.
     static let approval = rgb255(231, 167, 98)
     static let question = rgb255(255, 213, 138)
-    static let completed = rgb255(111, 185, 130)
-    static let running = rgb255(110, 167, 255)
+    static let neutral = IslandHaloRGB(rgb: 0xF4F4F5)
+    static let completed = neutral
+    static let running = neutral
+    static let legacyRunning = rgb255(110, 167, 255)
+    static let legacyCompleted = rgb255(111, 185, 130)
+
+    /// How strong the neutral glow is, as a share of the full metric.
+    static let neutralStrength: Double = 0.35
+
+    /// The share of a glow's full strength this color gets. Only the exact
+    /// neutral is dimmed: a theme's white, a white notice and the white the
+    /// one-color well offers are other colors and keep their full strength.
+    var glowStrength: Double { self == .neutral ? Self.neutralStrength : 1 }
 }
 
 /// How strong the halo is on one display. Stored per display profile.
@@ -315,7 +328,7 @@ extension IslandHaloState {
             return ambientState(
                 source: .running,
                 color: palette.running,
-                restOpacity: metrics.runningOpacity,
+                restOpacity: metrics.runningOpacity * palette.running.glowStrength,
                 metrics: metrics,
                 policy: policy
             )
@@ -455,14 +468,15 @@ extension IslandHaloState {
         )
     }
 
-    /// The completion flash, green in the standard palette. It stays a
+    /// The completion flash, in the finish color at that color's glow
+    /// strength (the neutral one flashes faintly). It stays a
     /// flash under every policy; the renderer shortens it to one fade when
     /// motion is reduced.
     private static func flashState(token: UInt64, color: IslandHaloRGB, metrics: IslandHaloMetrics) -> IslandHaloState {
         IslandHaloState(
             source: .completed,
             color: color,
-            motion: .flash(token: token, peak: metrics.flashPeak, duration: Motion.Halo.flash),
+            motion: .flash(token: token, peak: metrics.flashPeak * color.glowStrength, duration: Motion.Halo.flash),
             restOpacity: 0,
             metrics: metrics
         )

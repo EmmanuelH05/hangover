@@ -59,6 +59,37 @@ struct IslandOpenedLayout: Equatable, Sendable {
     }
 }
 
+/// Where the opened island's header content sits in its band. The band is
+/// as tall as the notch or the menu bar, and the Nook page under it keeps a
+/// gap before its first card. Near the top of the band, the round buttons
+/// had 6 points over them and twice that under them, and read as cut by the
+/// top of the screen. The content sits half that gap lower than the middle
+/// of the band, which leaves as much room over the buttons as under them on
+/// the Nook page, on any display.
+///
+/// The drop is the same on every page, which keeps the buttons still when
+/// the page changes. The agents list and a notification card begin 2 points
+/// under the band and not 8, but what they draw first is a hairline, and
+/// their words start well under it: the list's title row is 36 points tall
+/// with its words in the middle.
+enum IslandOpenedHeaderRules {
+    /// The round buttons at the header's right.
+    static let buttonSize: CGFloat = 22
+    /// The gap the Nook page keeps between the header band and its first
+    /// card (`NookPanelView.verticalPadding`).
+    static let pageTopGap: CGFloat = 8
+    /// How far below the middle of the band the header's content sits.
+    static let drop: CGFloat = pageTopGap / 2
+
+    /// The room over the buttons, up to the top of the screen, and under
+    /// them, down to the Nook page's first card, for a band `headerHeight`
+    /// tall.
+    static func room(headerHeight: CGFloat) -> (above: CGFloat, below: CGFloat) {
+        let slack = (headerHeight - buttonSize) / 2
+        return (slack + drop, slack - drop + pageTopGap)
+    }
+}
+
 /// Window sizing rules for the opened island (approach B, D16): the window
 /// grows before the shape animates and shrinks after it.
 enum IslandPanelSizing {

@@ -209,7 +209,9 @@ enum IslandScrollContent {
             current = candidate.superview
         }
         guard let view, let windowPoint else { return false }
-        return view.subviews.contains { holdsScrollableView($0, under: windowPoint, travel: travel) }
+        // A scroll view that cannot travel may hold one that can, which is
+        // why every one that shows under the pointer is asked.
+        return scrollViews(in: view, under: windowPoint).contains { canTravel($0, travel) }
     }
 
     /// Whether a document seen through `visible` hides more than the slack
@@ -241,20 +243,98 @@ enum IslandScrollContent {
         )
     }
 
+    // MARK: Rows that scroll sideways
+
+    /// Whether a document seen through `visible` is a row that only goes
+    /// sideways: it hides more than the slack to a side and nothing above
+    /// or below.
+    static func isSidewaysOnly(visible: CGRect, document: CGRect) -> Bool {
+        document.width - visible.width > scrollableSlack
+            && document.height - visible.height <= scrollableSlack
+    }
+
+    /// Whether a sideways row hides more than the slack toward `travel`.
+    /// The row starts at its left, as every language the app has reads.
+    static func canTravelSideways(_ travel: IslandScrollTravel, visible: CGRect, document: CGRect) -> Bool {
+        let hidden = travel == .towardEnd ? document.maxX - visible.maxX : visible.minX - document.minX
+        return hidden > scrollableSlack
+    }
+
+    /// The sideways row under the pointer that a plain wheel scrolls
+    /// (`IslandSidewaysWheel`): the nearest scroll view, when it only goes
+    /// sideways and none of the scroll views around it has anything to show
+    /// above or below. A row inside a page that scrolls leaves the wheel to
+    /// the page.
     @MainActor
-    private static func holdsScrollableView(
-        _ view: NSView,
-        under windowPoint: NSPoint,
-        travel: IslandScrollTravel
-    ) -> Bool {
-        // A hidden view hides what it holds. Nobody can scroll it.
-        guard !view.isHidden else { return false }
-        if let scrollView = view as? NSScrollView,
-           scrollView.convert(scrollView.bounds, to: nil).contains(windowPoint),
-           canTravel(scrollView, travel) {
-            return true
+    static func sidewaysRow(from view: NSView?, windowPoint: NSPoint? = nil) -> NSScrollView? {
+        var around: [NSScrollView] = []
+        var current = view
+        while let candidate = current {
+            if let scrollView = candidate as? NSScrollView { around.append(scrollView) }
+            current = candidate.superview
         }
-        // A scroll view that cannot travel may hold one that can.
-        return view.subviews.contains { holdsScrollableView($0, under: windowPoint, travel: travel) }
+        // A hosting view may answer a hit test with itself. The scroll
+        // views under the pointer inside it are then nearer than the ones
+        // around it.
+        if let view, let windowPoint {
+            around = scrollViews(in: view, under: windowPoint).reversed() + around
+        }
+        guard let nearest = around.first, let document = nearest.documentView,
+              isSidewaysOnly(visible: nearest.documentVisibleRect, document: document.bounds)
+        else { return nil }
+        let pageScrolls = around.dropFirst().contains { scrollView in
+            guard let document = scrollView.documentView else { return false }
+            return document.bounds.height - scrollView.documentVisibleRect.height > scrollableSlack
+        }
+        return pageScrolls ? nil : nearest
+    }
+
+    /// Whether a scroll over the island belongs to what is under the
+    /// pointer: a list that can still travel `travel`, or, for a plain
+    /// wheel, a sideways row that can. The wheel is turned for such a row,
+    /// which makes the row's own travel the one that counts.
+    @MainActor
+    static func takesScroll(
+        from view: NSView?,
+        windowPoint: NSPoint? = nil,
+        travel: IslandScrollTravel,
+        isPlainWheel: Bool
+    ) -> Bool {
+        if isScrollable(from: view, windowPoint: windowPoint, travel: travel) { return true }
+        guard isPlainWheel, let row = sidewaysRow(from: view, windowPoint: windowPoint),
+              let document = row.documentView else { return false }
+        return canTravelSideways(travel, visible: row.documentVisibleRect, document: document.bounds)
+    }
+
+    /// The part of a view that the views around it leave in sight, in the
+    /// window's coordinates: its own rectangle cut down by every view it
+    /// sits in. Empty for a view scrolled out of sight. Worked out from the
+    /// frames, which gives the same answer for a view that is in no window.
+    @MainActor
+    static func shownRect(of view: NSView) -> CGRect {
+        var rect = view.convert(view.bounds, to: nil)
+        var ancestor = view.superview
+        while let current = ancestor {
+            rect = rect.intersection(current.convert(current.bounds, to: nil))
+            ancestor = current.superview
+        }
+        return rect
+    }
+
+    /// The scroll views inside `view` that show under `windowPoint`,
+    /// outermost first. `view` itself is left out: the walk up from it has
+    /// it. A hidden view hides what it holds, and nobody can scroll it. The
+    /// same goes for a list or a row scrolled out of the page it sits in,
+    /// which is why only the part a scroll view shows counts.
+    @MainActor
+    private static func scrollViews(in view: NSView, under windowPoint: NSPoint) -> [NSScrollView] {
+        var found: [NSScrollView] = []
+        for subview in view.subviews where !subview.isHidden {
+            if let scrollView = subview as? NSScrollView, shownRect(of: scrollView).contains(windowPoint) {
+                found.append(scrollView)
+            }
+            found += scrollViews(in: subview, under: windowPoint)
+        }
+        return found
     }
 }

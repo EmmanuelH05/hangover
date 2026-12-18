@@ -121,18 +121,88 @@ struct IslandHaloPaletteTests {
 
     // MARK: The standard palette
 
-    @Test func theStandardPaletteIsTheColorsTheHaloAlwaysHad() {
+    @Test func theStandardPaletteIsTheNeutralGlowWithTheTwoAsks() {
         let standard = IslandHaloPalette.standard
 
         #expect(standard.approval == IslandHaloRGB.rgb255(231, 167, 98))
         #expect(standard.question == IslandHaloRGB.rgb255(255, 213, 138))
-        #expect(standard.completed == IslandHaloRGB.rgb255(111, 185, 130))
-        #expect(standard.running == IslandHaloRGB.rgb255(110, 167, 255))
+        #expect(standard.completed == IslandHaloRGB.neutral)
+        #expect(standard.running == IslandHaloRGB.neutral)
         #expect(standard.notice == nil)
         #expect(standard.music == nil)
         #expect(standard.musicUsesArtwork)
         #expect(IslandHaloColors.standard.effectivePalette == standard)
         #expect(NookDisplayPreferences().haloColors == .standard)
+    }
+
+    // MARK: The bytes
+
+    @Test func theDefaultColorsKeepTheirExactBytes() {
+        #expect(IslandHaloRGB.neutral.hex == "F4F4F5")
+        #expect(IslandHaloRGB.legacyRunning.hex == "6EA7FF")
+        #expect(IslandHaloRGB.legacyCompleted.hex == "6FB982")
+        #expect(IslandHaloPalette.legacyStandard.approval.hex == "E7A762")
+        #expect(IslandHaloPalette.legacyStandard.question.hex == "FFD58A")
+        #expect(IslandHaloRGB(IslandDesignPalette.Neutral.live)?.hex == IslandHaloRGB.neutral.hex)
+    }
+
+    /// The old default as it sits on a real disk, written out by hand.
+    private static var oldDefaultOnDisk: [String: Any] {
+        [
+            "approval": "E7A762",
+            "question": "FFD58A",
+            "completed": "6FB982",
+            "running": "6EA7FF",
+            "musicUsesArtwork": true,
+        ]
+    }
+
+    @Test func theOldDefaultAsWrittenByHandReadsBackAsTheNewDefault() {
+        #expect(IslandHaloPalette(storageValue: Self.oldDefaultOnDisk) == .standard)
+        // The two differ, or reading one as the other would prove nothing.
+        #expect(IslandHaloPalette.legacyStandard != .standard)
+    }
+
+    @Test func theOldDefaultOnDiskLoadsAsTheNewDefaultThroughThePreferences() {
+        let defaults = MemoryDefaults()
+        defaults.set(Self.oldDefaultOnDisk, forKey: "nook.display.notch.haloPalette")
+
+        let colors = NookDisplayPreferences.load(for: .notch, defaults: defaults).haloColors
+        #expect(colors.palette == .standard)
+
+        let state = IslandHaloState.resolve(inputs(policy: .full, isRunning: true, palette: colors.palette))
+        #expect(state.restOpacity == 0.42 * 0.35)
+    }
+
+    /// A saved palette with any one thing changed from the old default is
+    /// kept as saved: a moment's color, the notice, the music color or the
+    /// album art switch.
+    @Test func noOneButTheOldDefaultIsMoved() {
+        var approvalSet = IslandHaloPalette.legacyStandard
+        approvalSet.approval = Self.rose
+        var noticeSet = IslandHaloPalette.legacyStandard
+        noticeSet.notice = Self.rose
+        var musicSet = IslandHaloPalette.legacyStandard
+        musicSet.music = Self.teal
+        var artOff = IslandHaloPalette.legacyStandard
+        artOff.music = Self.teal
+        artOff.musicUsesArtwork = false
+
+        for edited in [approvalSet, noticeSet, musicSet, artOff] {
+            let read = IslandHaloPalette(storageValue: edited.storageValue)
+            #expect(read == edited)
+            #expect(read != .standard)
+            #expect(read.running == IslandHaloRGB.legacyRunning)
+            #expect(read.completed == IslandHaloRGB.legacyCompleted)
+        }
+    }
+
+    // MARK: The palette before the color pass
+
+    @Test func theDefaultThemeAndSingleColorWellFollowTheColorPass() {
+        #expect(IslandHaloTheme.matching(.standard)?.id == "default")
+        #expect(IslandHaloColors.defaultSingleColor.hex == "6EA7FF")
+        #expect(!IslandHaloTheme.all.contains { $0.palette == IslandHaloPalette.legacyStandard })
     }
 
     @Test func inputsThatNameNoPaletteUseTheStandardOne() {
@@ -356,7 +426,7 @@ struct IslandHaloPaletteTests {
 
         #expect(palette.approval == Self.rose)
         #expect(palette.question == IslandHaloRGB.question)
-        #expect(palette.completed == IslandHaloRGB.completed)
+        #expect(palette.completed == IslandHaloRGB.neutral)
         #expect(palette.running == Self.teal)
         #expect(palette.notice == nil)
         #expect(palette.music == Self.gold)
@@ -513,7 +583,7 @@ struct IslandHaloPaletteTests {
 
         #expect(plain?.color == IslandHaloRGB.approval)
         #expect(themed?.color == IslandHaloTheme.signal.palette.approval)
-        #expect(unknown?.color == IslandHaloRGB.running)
+        #expect(unknown?.color == IslandHaloRGB.neutral)
         #expect(notice?.color == IslandHaloRGB(hex: "34C759"))
         #expect(notice?.source == .notice)
         #expect(music?.color == IslandHaloRGB(hex: "FF2D55"))

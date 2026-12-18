@@ -916,8 +916,8 @@ struct ClosedContentHiddenTests {
         #expect(model.islandClosedMode == .running)
         #expect(model.islandClosedPillMode == .running)
         #expect(model.closedContentIsHidden == false)
-        #expect(model.nookLeftSlotContent != .hidden)
-        #expect(model.islandClosedRightSlotContent() != nil)
+        #expect(model.nookLeftSlotContent(for: model.activeAppearanceProfile) != .hidden)
+        #expect(model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) != nil)
         #expect(model.nookClosedActivity != nil)
         #expect(model.islandHaloInputs.isRunning)
 
@@ -925,12 +925,12 @@ struct ClosedContentHiddenTests {
 
         #expect(model.closedContentIsHidden)
         #expect(model.islandClosedPillMode == .idle)
-        #expect(model.nookLeftSlotContent == .hidden)
-        #expect(model.nookRightSlotContent == nil)
-        #expect(model.islandClosedRightSlotContent() == nil)
-        #expect(model.islandClosedLabelWithNook() == nil)
+        #expect(model.nookLeftSlotContent(for: model.activeAppearanceProfile) == .hidden)
+        #expect(model.nookRightSlotContent(for: model.activeAppearanceProfile) == nil)
+        #expect(model.islandClosedRightSlotContent(for: model.activeAppearanceProfile) == nil)
+        #expect(model.islandClosedLabelWithNook(for: model.activeAppearanceProfile) == nil)
         #expect(model.nookClosedActivity == nil)
-        #expect(model.nookAgentStatusTint == nil)
+        #expect(model.nookAgentStatusTint(for: model.activeAppearanceProfile) == nil)
         #expect(model.islandHaloInputs.isRunning == false)
         #expect(model.islandHaloInputs.isMusicPlaying == false)
     }

@@ -7,11 +7,11 @@ import Testing
 /// highlight are drawn offscreen with `ImageRenderer`, three ways:
 ///
 /// - with an accent a test made up, to find that accent in the picture;
-/// - with Default, to find none of it;
-/// - with Default again, to find the color the view drew before the accent
-///   existed. That color is not written down here as a number: the old
-///   expression, as it stood in the source before the feature, is drawn
-///   beside the view and the two are compared, which holds on any macOS.
+/// - on Classic, to find none of it;
+/// - on Classic again, to find the color the view draws with no accent
+///   set. That color is not written down here as a number: the layers that
+///   make it are drawn beside the view and the two are compared, which
+///   holds on any macOS.
 ///
 /// No window, and never the system's own accent.
 @MainActor
@@ -112,11 +112,11 @@ import Testing
         #expect(looks.standard == 0)
         // The scrub bar, the date, the tick and the button.
         #expect(looks.accented > 800)
-        // On Default its button is the Nook's orange.
-        let orange = try pixelsOnDefault(size: size, ofTheColor: [.orange]) {
+        // On Classic its button is paper.
+        let paper = try pixelsOnDefault(size: size, ofTheColor: [V6Palette.paper]) {
             AccentSample(today: "Today", todo: "Checked off", button: "Start")
         }
-        #expect(orange > 800)
+        #expect(paper > 800)
     }
 
     @Test func aSelectedCardsRingTakesTheAccentAndAnUnselectedOneDrawsNone() throws {
@@ -231,14 +231,15 @@ import Testing
 
     // MARK: - The island: calendar
 
-    @Test func todayIsANumberOnDefaultAndACircleOfTheAccentOtherwise() throws {
+    @Test func todayIsAPaperCircleOnClassicAndACircleOfTheAccentOtherwise() throws {
         let size = CGSize(width: 40, height: 40)
         let font = Font.system(size: 15, weight: .semibold)
         let looks = try bothLooks(size: size) {
             NookDayNumber(text: "28", isToday: true, font: font, diameter: 22)
         }
+        // The teal circle is not on Classic. A 22 point circle at 2x, less
+        // the number on it.
         #expect(looks.standard == 0)
-        // A 22 point circle at 2x, less the number on it.
         #expect(looks.accented > 900)
 
         let ordinary = try tealPixels(size: size, accent: Self.tealTint) {
@@ -246,12 +247,16 @@ import Testing
         }
         #expect(ordinary == 0)
 
-        // Before: `.foregroundStyle(isToday ? Color.orange : Color.white.opacity(0.85))`
-        // and no circle. The strokes of the digits are the Nook's orange.
-        let orange = try pixelsOnDefault(size: size, ofTheColor: [.orange]) {
+        // On Classic today is a paper circle, the same one an accent draws.
+        let paper = try pixelsOnDefault(size: size, ofTheColor: [V6Palette.paper]) {
             NookDayNumber(text: "28", isToday: true, font: font, diameter: 22)
         }
-        #expect(orange > 20)
+        #expect(paper > 900)
+        // A day that is not today draws no paper circle.
+        let ordinaryPaper = try pixelsOnDefault(size: size, ofTheColor: [V6Palette.paper]) {
+            NookDayNumber(text: "28", isToday: false, font: font, diameter: 22)
+        }
+        #expect(ordinaryPaper < 20)
         let plain = try pixelsOnDefault(size: size, ofTheColor: [.white.opacity(0.85)]) {
             NookDayNumber(text: "28", isToday: false, font: font, diameter: 22)
         }
@@ -320,12 +325,11 @@ import Testing
         }
         #expect(round == 0)
 
-        // Before: `.fill(NookPomodoroLook.tint(for: timer.pomodoro))`, which
-        // is orange for a plain countdown.
-        let orange = try pixelsOnDefault(size: size, ofTheColor: [.orange]) {
+        // On Classic a plain countdown's line is the timer's white.
+        let white = try pixelsOnDefault(size: size, ofTheColor: [IslandDesignPalette.Neutral.live]) {
             NookTimerProgressLine(progress: 0.5, pomodoro: nil)
         }
-        #expect(orange > 400)
+        #expect(white > 400)
     }
 
     @Test func theTimersMainButtonTakesTheAccentAndItsQuietOneDoesNot() throws {
@@ -341,11 +345,11 @@ import Testing
         }
         #expect(quiet == 0)
 
-        // Before: `Capsule().fill(prominent ? Color.orange : ...)`.
-        let orange = try pixelsOnDefault(size: size, ofTheColor: [.orange]) {
+        // On Classic the main button is a paper capsule.
+        let paper = try pixelsOnDefault(size: size, ofTheColor: [V6Palette.paper]) {
             Button("Start") {}.buttonStyle(NookTimerButtonStyle(prominent: true, width: 56))
         }
-        #expect(orange > 1_000)
+        #expect(paper > 1_000)
     }
 
     // MARK: - The island: layout editor
@@ -366,10 +370,9 @@ import Testing
         // A 22 point square at 2x, less its letter and its round corners.
         #expect(looks.accented > 1_000)
 
-        // Before: `.fill(Color.orange.opacity(0.2))` in a capsule of black
-        // at 0.4.
-        let before = try pixelsOnDefault(size: size, ofTheColor: [.black.opacity(0.4), .orange.opacity(0.2)]) { overlay() }
-        #expect(before > 800)
+        // On Classic the chosen chip is filled with paper.
+        let paper = try pixelsOnDefault(size: size, ofTheColor: [V6Palette.paper]) { overlay() }
+        #expect(paper > 800)
     }
 
     @Test func theLayoutEditorsDoneButtonTakesTheAccent() throws {
@@ -388,8 +391,8 @@ import Testing
         let looks = try bothLooks(size: size) { shelf() }
         #expect(looks.standard == 0)
         #expect(looks.accented > 300)
-        // Before: `.background(Capsule().fill(Color.orange))`.
-        #expect(try pixelsOnDefault(size: size, ofTheColor: [.orange]) { shelf() } > 300)
+        // On Classic Done is a paper capsule.
+        #expect(try pixelsOnDefault(size: size, ofTheColor: [V6Palette.paper]) { shelf() } > 300)
     }
 
     // MARK: - The island: agents
@@ -480,11 +483,11 @@ import Testing
         }
         #expect(button.standard == 0)
         #expect(button.accented > 300)
-        // On the look the app came with, the chip is the orange it always was.
-        let orange = try pixelsOnDefault(size: size, ofTheColor: [.orange]) {
+        // On Classic the chip is paper.
+        let paper = try pixelsOnDefault(size: size, ofTheColor: [V6Palette.paper]) {
             NookDesignChipLabel(text: "Hex", isOn: true)
         }
-        #expect(orange > 300)
+        #expect(paper > 300)
     }
 
     @Test func theDesignKitsDropTargetTakesTheAccent() throws {

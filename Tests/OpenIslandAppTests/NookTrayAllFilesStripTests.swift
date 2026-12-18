@@ -34,13 +34,14 @@ import Testing
         #expect(layout.rowsInView == 3)
     }
 
-    /// Eight 64 point tiles need 554 points. The default island's page is
-    /// 448 wide (420 inside the strip's padding), which holds five beside
-    /// the scroll bar; a fixed eight would push three columns out of reach.
+    /// Eight 60 point tiles and their gaps need 508 points. The default
+    /// island's page is 448 wide (420 inside the strip's padding), which
+    /// holds six beside the scroll bar; a fixed eight would push two columns
+    /// out of reach.
     @Test func theColumnsFollowTheWidthUpToEight() {
         let layout = NookTrayAllFilesLayout.self
         #expect(layout.columns(forWidth: Self.contentWidth) == 8)
-        #expect(layout.columns(forWidth: 420) == 5)
+        #expect(layout.columns(forWidth: 420) == 6)
         #expect(layout.columns(forWidth: 2_000) == 8)
         #expect(layout.columns(forWidth: 10) == 1)
     }
@@ -58,35 +59,14 @@ import Testing
 
     // MARK: Drawing
 
-    /// The O2 sample: nine named files, then take 1.mp4 and up.
-    private static func sampleNames() -> [String] {
-        let first = ["clip.mp4", "demo.mp4", "intro.mp4", "notes.pdf", "mock.png", "main.swift", "data.csv", "build.zip", "demo.mp3"]
-        return first + (1...136).map { "take \($0).mp4" }
-    }
-
+    /// The O2 sample: nine named files, then take 1.mp4 up to take 136.mp4.
     @Test func theStripDrawsWith145Files() async throws {
-        let stamp = UUID().uuidString
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("NookTrayAllFiles-\(stamp)", isDirectory: true)
-        let incoming = FileManager.default.temporaryDirectory.appendingPathComponent("NookTrayAllFilesIncoming-\(stamp)", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: incoming, withIntermediateDirectories: true)
-        defer {
-            try? FileManager.default.removeItem(at: folder)
-            try? FileManager.default.removeItem(at: incoming)
-        }
-        let defaults = MemoryDefaults()
-        let store = NookTrayStore(
-            folder: folder,
-            clipboard: NookClipboardMonitor(pasteboard: NookFakePasteboard(), defaults: defaults),
-            defaults: defaults
+        let fixture = try await NookTraySampleFixture(
+            "NookTrayAllFiles",
+            newestFirst: NookTraySampleFixture.mixedSample(takes: 136)
         )
-        // Oldest first: the first name added ends up newest.
-        for name in Self.sampleNames().reversed() {
-            let source = incoming.appendingPathComponent(UUID().uuidString).appendingPathComponent(name)
-            try FileManager.default.createDirectory(at: source.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data("x".utf8).write(to: source)
-            await store.add(fileAt: source)?.value
-        }
+        defer { fixture.cleanUp() }
+        let store = fixture.store
         #expect(store.items.count == 145)
 
         let view = NookTrayAllFilesStrip(tray: store)
@@ -95,7 +75,7 @@ import Testing
         let png = try Self.render("all-files", view)
         #expect(!png.isEmpty)
 
-        // The default island on a notch: five columns, none cut off.
+        // The default island on a notch: six columns, none cut off.
         let narrow = NookTrayAllFilesStrip(tray: store)
             .frame(width: 448, height: NookTrayAllFilesLayout.height)
             .padding(8)
